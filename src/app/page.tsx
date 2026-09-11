@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { NeedCard } from "@/components/NeedCard";
 import { CategoryTabs } from "@/components/ui/CategoryTabs";
@@ -92,7 +92,7 @@ export default function LandingPage() {
 
         <div className="relative page-wrap flex min-h-[min(62vh,520px)] flex-col justify-center py-16 sm:py-20">
           <div className="animate-fade-up section-label w-fit self-start">
-            <Sparkles className="size-3.5" />
+            <Sparkles className="size-3.5 animate-sparkle" />
             Powered by Gemini
           </div>
           <h1 className="animate-fade-up stagger-1 mt-5 max-w-3xl text-4xl font-normal leading-[1.15] tracking-tight text-ink sm:text-5xl md:text-6xl">
@@ -103,13 +103,16 @@ export default function LandingPage() {
             AI, ranked in real time.
           </p>
           <div className="animate-fade-up stagger-3 mt-8 flex flex-wrap gap-3">
-            <Link href="/auth">
-              <Button size="lg">Get started</Button>
+            <Link href="/auth" className="group">
+              <Button size="lg">
+                Get started
+                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Button>
             </Link>
             <a href="#needs">
               <Button size="lg" variant="ghost">
                 Browse needs
-                <ArrowDown className="size-4" />
+                <ArrowDown className="size-4 animate-soft-bounce" />
               </Button>
             </a>
           </div>
@@ -135,7 +138,7 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-5 grid gap-3">
-            {filtered.map((request) => {
+            {filtered.map((request, i) => {
               const score =
                 profile?.role === "volunteer"
                   ? computeMatchScore(profile, request).score
@@ -145,6 +148,7 @@ export default function LandingPage() {
                   key={request.id}
                   request={request}
                   matchScore={score}
+                  index={i}
                   onApply={() =>
                     apply(request.id, request.title, request.ngoId)
                   }

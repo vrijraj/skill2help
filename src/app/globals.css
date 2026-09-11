@@ -78,7 +78,7 @@ body {
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -95,12 +95,64 @@ body {
   }
 }
 
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes soft-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes sparkle {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(12deg) scale(1.08);
+  }
+}
+
+@keyframes progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 .animate-fade-up {
-  animation: fade-up 0.35s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: fade-up 0.4s cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 .animate-fade-in {
   animation: fade-in 0.3s ease both;
+}
+
+.animate-scale-in {
+  animation: scale-in 0.2s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-soft-bounce {
+  animation: soft-bounce 1.4s ease-in-out infinite;
+}
+
+.animate-sparkle {
+  animation: sparkle 2.4s ease-in-out infinite;
 }
 
 .stagger-1 {
@@ -111,6 +163,22 @@ body {
 }
 .stagger-3 {
   animation-delay: 0.15s;
+}
+.stagger-4 {
+  animation-delay: 0.2s;
+}
+.stagger-5 {
+  animation-delay: 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-scale-in,
+  .animate-soft-bounce,
+  .animate-sparkle {
+    animation: none;
+  }
 }
 
 .page-wrap {
@@ -127,6 +195,20 @@ body {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.material-card.interactive:hover {
+  border-color: #c4c7c5;
+  background: #fafcff;
+  transform: translateY(-1px);
+}
+
+.material-card.interactive:active {
+  transform: translateY(0);
 }
 
 .section-label {

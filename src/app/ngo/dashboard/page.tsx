@@ -10,14 +10,20 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Bell,
   Check,
+  ClipboardList,
   Loader2,
   MoreVertical,
   Plus,
+  Send,
   Sparkles,
+  UserCheck,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -25,6 +31,10 @@ import { MatchBadge } from "@/components/ui/MatchBadge";
 import { UrgencyPill } from "@/components/ui/UrgencyPill";
 import { SkillChip } from "@/components/ui/SkillChip";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
+import {
+  VolunteerProfileModal,
+  type VolunteerPreview,
+} from "@/components/VolunteerProfileModal";
 import { useAuth } from "@/lib/auth-context";
 import {
   fetchVolunteerCandidates,
@@ -82,18 +92,30 @@ function StatCard({
   value,
   hint,
   accent,
+  icon: Icon,
 }: {
   label: string;
   value: number;
   hint?: string;
   accent?: boolean;
+  icon: LucideIcon;
 }) {
   return (
-    <div className="material-card px-4 py-4">
-      <p className="text-xs font-medium text-muted">{label}</p>
+    <div className="material-card interactive animate-fade-up px-4 py-4">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-xs font-medium text-muted">{label}</p>
+        <span
+          className={cn(
+            "flex size-8 items-center justify-center rounded-full",
+            accent && value > 0 ? "bg-primary-soft text-primary" : "bg-surface-2 text-muted",
+          )}
+        >
+          <Icon className="size-4" />
+        </span>
+      </div>
       <p
         className={cn(
-          "mt-1 text-2xl font-normal tabular-nums tracking-tight",
+          "mt-2 text-2xl font-normal tabular-nums tracking-tight",
           accent && value > 0 ? "text-primary" : "text-ink",
         )}
       >
@@ -139,7 +161,7 @@ function FillBar({ filled, needed }: { filled: number; needed: number }) {
       <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
         <div
           className={cn(
-            "h-full rounded-full transition-all",
+            "h-full origin-left rounded-full transition-all duration-500 ease-out",
             pct >= 100 ? "bg-positive" : "bg-primary",
           )}
           style={{ width: `${pct}%` }}
@@ -163,6 +185,8 @@ export default function NgoDashboardPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [cleaning, setCleaning] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [preview, setPreview] = useState<VolunteerPreview | null>(null);
+  const [previewAppId, setPreviewAppId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -309,6 +333,60 @@ export default function NgoDashboardPage() {
     setTab("people");
   }
 
+  function resolveVolunteer(
+    volunteerId: string,
+    fallbackName: string,
+  ): UserProfile {
+    return (
+      candidates.find((c) => c.uid === volunteerId) ?? {
+        uid: volunteerId,
+        email: "",
+        displayName: fallbackName,
+        role: "volunteer" as const,
+        createdAt: 0,
+      }
+    );
+  }
+
+  function openApplicationProfile(app: Application) {
+    const ai = geminiMatches[app.volunteerId];
+    setPreviewAppId(app.id);
+    setPreview({
+      volunteer: resolveVolunteer(app.volunteerId, app.volunteerName),
+      score: app.score ?? ai?.score,
+      matchedSkills: ai?.matchedSkills,
+      missingSkills: ai?.missingSkills,
+      reason: ai?.reason,
+      status: app.status,
+      requestTitle: app.requestTitle,
+    });
+  }
+
+  function openCandidateProfile(
+    volunteer: UserProfile,
+    extras?: {
+      score?: number;
+      matchedSkills?: string[];
+      missingSkills?: string[];
+      reason?: string;
+    },
+  ) {
+    setPreviewAppId(null);
+    setPreview({
+      volunteer,
+      score: extras?.score,
+      matchedSkills: extras?.matchedSkills,
+      missingSkills: extras?.missingSkills,
+      reason: extras?.reason,
+      requestTitle: selected?.title,
+    });
+  }
+
+  function closePreview() {
+    setPreview(null);
+    setPreviewAppId(null);
+  }
+
   async function invite(volunteer: UserProfile, score: number) {
     if (!profile || !selected) return;
     const already = applications.some(
@@ -334,6 +412,7 @@ export default function NgoDashboardPage() {
     });
     setToast(`Invite sent to ${volunteer.displayName}`);
     setTimeout(() => setToast(null), 2200);
+    closePreview();
   }
 
   async function cleanDuplicates() {
@@ -365,10 +444,12 @@ export default function NgoDashboardPage() {
     await updateApplicationStatus(app.id, "accepted");
     setToast(`${app.volunteerName} accepted`);
     setTimeout(() => setToast(null), 2000);
+    closePreview();
   }
 
   async function rejectApp(app: Application) {
     await updateApplicationStatus(app.id, "rejected");
+    closePreview();
   }
 
   if (loading || !profile) {
@@ -421,6 +502,12 @@ export default function NgoDashboardPage() {
                   </div>
                 )}
               </div>
+              <Link href="/ngo/profile">
+                <Button variant="ghost">
+                  <UserRound className="size-4" />
+                  Profile
+                </Button>
+              </Link>
               <Link href="/ngo/portal">
                 <Button>
                   <Plus className="size-4" />
@@ -432,15 +519,20 @@ export default function NgoDashboardPage() {
         />
 
         <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label="Open requests" value={openRequests} />
+          <StatCard
+            label="Open requests"
+            value={openRequests}
+            icon={ClipboardList}
+          />
           <StatCard
             label="Pending review"
             value={incoming.length}
             hint={incoming.length > 0 ? "Needs attention" : undefined}
             accent
+            icon={Bell}
           />
-          <StatCard label="Accepted" value={accepted.length} />
-          <StatCard label="Invites sent" value={invitesSent} />
+          <StatCard label="Accepted" value={accepted.length} icon={UserCheck} />
+          <StatCard label="Invites sent" value={invitesSent} icon={Send} />
         </div>
 
         <div className="mt-8">
@@ -479,10 +571,14 @@ export default function NgoDashboardPage() {
                       key={app.id}
                       className="material-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div className="flex min-w-0 items-start gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openApplicationProfile(app)}
+                        className="flex min-w-0 items-start gap-3 rounded-xl text-left transition-colors hover:bg-surface-2/80"
+                      >
                         <Avatar name={app.volunteerName} />
                         <div className="min-w-0">
-                          <p className="font-medium text-ink">
+                          <p className="font-medium text-ink hover:text-primary">
                             {app.volunteerName}
                           </p>
                           <p className="mt-0.5 truncate text-sm text-muted">
@@ -493,8 +589,11 @@ export default function NgoDashboardPage() {
                               <MatchBadge score={app.score} />
                             </div>
                           )}
+                          <p className="mt-1 text-xs text-primary">
+                            View profile
+                          </p>
                         </div>
-                      </div>
+                      </button>
                       <div className="flex shrink-0 gap-2 self-stretch sm:self-center">
                         <Button
                           size="sm"
@@ -677,10 +776,14 @@ export default function NgoDashboardPage() {
                             key={app.id}
                             className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
                           >
-                            <div className="flex min-w-0 items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => openApplicationProfile(app)}
+                              className="flex min-w-0 items-center gap-3 rounded-lg text-left transition-colors hover:bg-surface-2"
+                            >
                               <Avatar name={app.volunteerName} size="sm" />
                               <div className="min-w-0">
-                                <p className="font-medium text-ink">
+                                <p className="font-medium text-ink hover:text-primary">
                                   {app.volunteerName}
                                 </p>
                                 <p className="text-sm text-muted">
@@ -690,7 +793,7 @@ export default function NgoDashboardPage() {
                                     : ""}
                                 </p>
                               </div>
-                            </div>
+                            </button>
                             {app.status === "pending" && (
                               <div className="flex gap-2">
                                 <Button
@@ -750,16 +853,33 @@ export default function NgoDashboardPage() {
                     ) : (
                       <div className="grid gap-3">
                         {ranked.map(
-                          ({ volunteer, score, matchedSkills, reason }) => (
+                          ({
+                            volunteer,
+                            score,
+                            matchedSkills,
+                            missingSkills,
+                            reason,
+                          }) => (
                             <div
                               key={volunteer.uid}
                               className="material-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
                             >
-                              <div className="flex min-w-0 items-start gap-3">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openCandidateProfile(volunteer, {
+                                    score,
+                                    matchedSkills,
+                                    missingSkills,
+                                    reason,
+                                  })
+                                }
+                                className="flex min-w-0 items-start gap-3 rounded-xl text-left transition-colors hover:bg-surface-2/60"
+                              >
                                 <Avatar name={volunteer.displayName} />
                                 <div className="min-w-0">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <p className="text-base font-medium text-ink">
+                                    <p className="text-base font-medium text-ink hover:text-primary">
                                       {volunteer.displayName}
                                     </p>
                                     <MatchBadge score={score} />
@@ -778,8 +898,11 @@ export default function NgoDashboardPage() {
                                       <SkillChip key={s} label={s} active />
                                     ))}
                                   </div>
+                                  <p className="mt-2 text-xs text-primary">
+                                    View profile
+                                  </p>
                                 </div>
-                              </div>
+                              </button>
                               <Button
                                 size="sm"
                                 className="shrink-0 self-stretch sm:self-center"
@@ -843,26 +966,29 @@ export default function NgoDashboardPage() {
                     </div>
                     <ul className="mt-4 space-y-2">
                       {forRequest.map((a) => (
-                        <li
-                          key={a.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-positive-soft/40 px-3 py-3"
-                        >
-                          <div className="flex items-center gap-3">
-                            <Avatar name={a.volunteerName} size="sm" />
-                            <div>
-                              <p className="font-medium text-ink">
-                                {a.volunteerName}
-                              </p>
-                              {typeof a.score === "number" && (
-                                <p className="text-sm text-muted">
-                                  {a.score}% match
+                        <li key={a.id}>
+                          <button
+                            type="button"
+                            onClick={() => openApplicationProfile(a)}
+                            className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl bg-positive-soft/40 px-3 py-3 text-left transition-colors hover:bg-positive-soft/70"
+                          >
+                            <div className="flex items-center gap-3">
+                              <Avatar name={a.volunteerName} size="sm" />
+                              <div>
+                                <p className="font-medium text-ink hover:text-primary">
+                                  {a.volunteerName}
                                 </p>
-                              )}
+                                {typeof a.score === "number" && (
+                                  <p className="text-sm text-muted">
+                                    {a.score}% match
+                                  </p>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                          <span className="text-sm font-medium text-positive">
-                            Accepted
-                          </span>
+                            <span className="text-sm font-medium text-positive">
+                              Accepted
+                            </span>
+                          </button>
                         </li>
                       ))}
                     </ul>
@@ -879,6 +1005,33 @@ export default function NgoDashboardPage() {
           {toast}
         </div>
       )}
+
+      <VolunteerProfileModal
+        preview={preview}
+        onClose={closePreview}
+        onInvite={
+          preview && !preview.status
+            ? () =>
+                invite(preview.volunteer, preview.score ?? 0)
+            : undefined
+        }
+        onAccept={
+          previewAppId
+            ? () => {
+                const app = applications.find((a) => a.id === previewAppId);
+                if (app) void acceptApp(app);
+              }
+            : undefined
+        }
+        onReject={
+          previewAppId
+            ? () => {
+                const app = applications.find((a) => a.id === previewAppId);
+                if (app) void rejectApp(app);
+              }
+            : undefined
+        }
+      />
     </AppShell>
   );
 }

@@ -57,6 +57,7 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
       ? [
           { href: "/ngo/dashboard", label: "Dashboard" },
           { href: "/ngo/portal", label: "Post a need" },
+          { href: "/ngo/profile", label: "Profile" },
         ]
       : profile?.role === "volunteer"
         ? [
@@ -77,6 +78,7 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
             icon: LayoutDashboard,
           },
           { href: "/ngo/portal", label: "Post a need", icon: Wand2 },
+          { href: "/ngo/profile", label: "Edit profile", icon: UserRound },
         ]
       : profile?.role === "volunteer"
         ? [
@@ -103,8 +105,13 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
     <header className="sticky top-0 z-50 border-b border-border bg-surface">
       <div className="page-wrap flex h-16 items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-6">
-          <Link href="/" className="gm-logo shrink-0">
-            <span className="gm-logo-mark">S2</span>
+          <Link
+            href="/"
+            className="gm-logo shrink-0 transition-opacity hover:opacity-80"
+          >
+            <span className="gm-logo-mark transition-transform duration-200 hover:scale-105">
+              S2
+            </span>
             <span className="product-name">
               Skill<span className="text-primary">2</span>Help
             </span>
@@ -116,7 +123,7 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "rounded-full px-4 py-2 text-sm font-medium transition",
+                  "rounded-full px-4 py-2 text-sm font-medium transition-all duration-200",
                   pathname === link.href
                     ? "bg-primary-soft text-primary"
                     : "text-muted hover:bg-surface-2 hover:text-ink",
@@ -145,7 +152,7 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
                   aria-label="Account menu"
                   onClick={() => setAccountOpen((v) => !v)}
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-full bg-primary text-sm font-medium text-white transition",
+                    "flex size-9 items-center justify-center rounded-full bg-primary text-sm font-medium text-white transition-all duration-200 hover:brightness-110 active:scale-95",
                     accountOpen && "ring-2 ring-primary/35 ring-offset-2",
                   )}
                 >
@@ -155,7 +162,7 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
                 {accountOpen && (
                   <div
                     role="menu"
-                    className="animate-fade-up absolute right-0 z-50 mt-2 w-[300px] overflow-hidden rounded-[28px] border border-border bg-surface"
+                    className="animate-scale-in absolute right-0 z-50 mt-2 w-[min(300px,calc(100vw-2rem))] overflow-hidden rounded-[28px] border border-border bg-surface"
                   >
                     <div className="px-4 pb-3 pt-5 text-center">
                       <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary text-xl font-medium text-white">
@@ -178,9 +185,9 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
                             href={link.href}
                             role="menuitem"
                             onClick={() => setAccountOpen(false)}
-                            className="flex items-center gap-3 border-b border-border px-4 py-3 text-sm text-ink last:border-b-0 hover:bg-surface-2"
+                            className="flex items-center gap-3 border-b border-border px-4 py-3 text-sm text-ink transition-colors last:border-b-0 hover:bg-surface-2"
                           >
-                            <Icon className="size-4 text-muted" />
+                            <Icon className="size-4 text-primary" />
                             {link.label}
                           </Link>
                         );
@@ -189,7 +196,7 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
                         type="button"
                         role="menuitem"
                         onClick={handleLogout}
-                        className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-ink hover:bg-surface-2"
+                        className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-ink transition-colors hover:bg-surface-2"
                       >
                         <LogOut className="size-4 text-muted" />
                         Sign out
@@ -201,7 +208,7 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
             ) : (
               <Link
                 href="/auth"
-                className="ml-1 inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-medium text-white hover:bg-primary-hover"
+                className="ml-1 inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-medium text-white transition-all duration-200 hover:bg-primary-hover active:scale-[0.97]"
               >
                 Sign in
               </Link>
@@ -209,23 +216,27 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
 
           <button
             type="button"
-            className="inline-flex rounded-full p-2 text-muted hover:bg-surface-2 md:hidden"
+            className="inline-flex rounded-full p-2 text-muted transition-colors hover:bg-surface-2 md:hidden"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+            {open ? (
+              <X className="size-5 transition-transform duration-200" />
+            ) : (
+              <Menu className="size-5 transition-transform duration-200" />
+            )}
           </button>
         </div>
       </div>
 
       {open && (
-        <div className="border-t border-border bg-surface px-4 py-3 md:hidden">
+        <div className="animate-fade-in border-t border-border bg-surface px-4 py-3 md:hidden">
           <div className="page-wrap flex flex-col gap-1">
             {links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="rounded-full px-4 py-3 text-sm font-medium text-ink hover:bg-surface-2"
+                className="rounded-full px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-surface-2"
               >
                 {link.label}
               </Link>
@@ -234,7 +245,7 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="rounded-full px-4 py-3 text-left text-sm font-medium text-ink hover:bg-surface-2"
+                className="rounded-full px-4 py-3 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-2"
               >
                 Sign out
               </button>

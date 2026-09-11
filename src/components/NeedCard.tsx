@@ -1,5 +1,6 @@
 "use client";
 
+import { Building2, CheckCircle2, Loader2, MapPin } from "lucide-react";
 import type { HelpRequest } from "@/lib/types";
 import { UrgencyPill } from "@/components/ui/UrgencyPill";
 import { SkillChip } from "@/components/ui/SkillChip";
@@ -14,6 +15,7 @@ export function NeedCard({
   actionLabel = "Share interest",
   appliedLabel,
   applying = false,
+  index = 0,
 }: {
   request: HelpRequest;
   matchScore?: number;
@@ -26,7 +28,10 @@ export function NeedCard({
   const alreadyApplied = Boolean(appliedLabel);
 
   return (
-    <article className="material-card grid gap-4 p-5 transition hover:bg-[#fafbff] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <article
+      className="material-card interactive animate-fade-up grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+      style={{ animationDelay: `${Math.min(index, 6) * 0.04}s` }}
+    >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
@@ -54,19 +59,24 @@ export function NeedCard({
           </div>
         )}
 
-        <p className="mt-3 text-sm text-muted">
-          <span className="font-medium text-foreground">
-            {request.location}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="size-3.5 shrink-0 text-primary/70" />
+            <span className="font-medium text-foreground">
+              {request.location}
+            </span>
           </span>
-          <span className="mx-1.5 text-border">·</span>
-          {request.ngoName}
-          <span className="mx-1.5 text-border">·</span>
-          {timeAgo(request.createdAt)}
-        </p>
+          <span className="inline-flex items-center gap-1">
+            <Building2 className="size-3.5 shrink-0" />
+            {request.ngoName}
+          </span>
+          <span className="text-xs">{timeAgo(request.createdAt)}</span>
+        </div>
       </div>
 
       {alreadyApplied ? (
-        <span className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-full bg-positive-soft px-4 text-sm font-medium text-positive sm:w-auto">
+        <span className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-positive-soft px-4 text-sm font-medium text-positive sm:w-auto">
+          <CheckCircle2 className="size-4" />
           {appliedLabel}
         </span>
       ) : onApply ? (
@@ -76,7 +86,14 @@ export function NeedCard({
           disabled={applying}
           onClick={onApply}
         >
-          {applying ? "Applying…" : actionLabel}
+          {applying ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              Applying…
+            </>
+          ) : (
+            actionLabel
+          )}
         </Button>
       ) : null}
     </article>
