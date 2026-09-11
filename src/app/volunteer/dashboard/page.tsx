@@ -12,16 +12,22 @@ import { MatchBadge } from "@/components/ui/MatchBadge";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import { useAuth } from "@/lib/auth-context";
 import { useApplications, useHelpRequests } from "@/lib/store";
-import { computeMatchScore } from "@/lib/demo-data";
+import { useVolunteerGeminiMatches } from "@/lib/use-gemini-matches";
 
 export default function VolunteerDashboardPage() {
   const { profile, loading } = useAuth();
   const { requests } = useHelpRequests();
   const { applications, createApplication, updateApplicationStatus } =
     useApplications({ volunteerId: profile?.uid });
+  const {
+    matches: geminiMatches,
+    source: matchSource,
+    loading: matchLoading,
+  } = useVolunteerGeminiMatches(profile, requests);
   const router = useRouter();
   const [tab, setTab] = useState<"matches" | "invites" | "apps">("matches");
   const [toast, setToast] = useState<string | null>(null);
+  const [applyingId, setApplyingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && (!profile || profile.role !== "volunteer")) {
@@ -33,21 +39,53 @@ export default function VolunteerDashboardPage() {
     }
   }, [loading, profile, router]);
 
+  const applicationByRequest = useMemo(() => {
+    const map = new Map<string, (typeof applications)[number]>();
+    for (const app of applications) {
+      if (app.status === "rejected") continue;
+      const existing = map.get(app.requestId);
+      if (!existing) {
+        map.set(app.requestId, app);
+        continue;
+      }
+      // Prefer accepted > invited > pending
+      const rank = { accepted: 3, invited: 2, pending: 1, rejected: 0 };
+      if (rank[app.status] > rank[existing.status]) {
+        map.set(app.requestId, app);
+      }
+    }
+    return map;
+  }, [applications]);
+
   const ranked = useMemo(() => {
     if (!profile) return [];
     return requests
       .filter((r) => r.status === "open")
-      .map((r) => ({
-        request: r,
-        ...computeMatchScore(profile, r),
-      }))
+      .map((r) => {
+        const ai = geminiMatches[r.id];
+        return {
+          request: r,
+          score: ai?.score ?? 0,
+          matchedSkills: ai?.matchedSkills ?? [],
+          missingSkills: ai?.missingSkills ?? [],
+          reason: ai?.reason,
+        };
+      })
       .sort((a, b) => b.score - a.score);
-  }, [requests, profile]);
+  }, [requests, profile, geminiMatches]);
 
   const invites = applications.filter(
     (a) => a.initiatedBy === "ngo" && a.status === "invited",
   );
   const myApps = applications.filter((a) => a.initiatedBy === "volunteer");
+
+  function appliedLabelFor(requestId: string) {
+    const app = applicationByRequest.get(requestId);
+    if (!app) return undefined;
+    if (app.status === "accepted") return "Accepted";
+    if (app.status === "invited") return "Invited";
+    return "Applied";
+  }
 
   async function apply(
     requestId: string,
@@ -55,19 +93,29 @@ export default function VolunteerDashboardPage() {
     ngoId: string,
     score: number,
   ) {
-    if (!profile) return;
-    await createApplication({
-      requestId,
-      volunteerId: profile.uid,
-      volunteerName: profile.displayName,
-      ngoId,
-      status: "pending",
-      score,
-      initiatedBy: "volunteer",
-      requestTitle: title,
-    });
-    setToast("Application sent");
-    setTimeout(() => setToast(null), 2000);
+    if (!profile || applyingId) return;
+    if (applicationByRequest.has(requestId)) {
+      setToast("You already applied to this need.");
+      setTimeout(() => setToast(null), 2000);
+      return;
+    }
+    setApplyingId(requestId);
+    try {
+      await createApplication({
+        requestId,
+        volunteerId: profile.uid,
+        volunteerName: profile.displayName,
+        ngoId,
+        status: "pending",
+        score,
+        initiatedBy: "volunteer",
+        requestTitle: title,
+      });
+      setToast("Application sent");
+      setTimeout(() => setToast(null), 2000);
+    } finally {
+      setApplyingId(null);
+    }
   }
 
   if (loading || !profile) {
@@ -83,7 +131,13 @@ export default function VolunteerDashboardPage() {
       <div className="page-wrap py-12 sm:py-16">
         <PageHeader
           title={`Hello, ${profile.displayName.split(" ")[0]}`}
-          description="Opportunities ranked by how well your skills fit."
+          description={
+            matchSource === "gemini"
+              ? "Opportunities ranked by Gemini agentic matching."
+              : matchLoading
+                ? "Scoring opportunities with Gemini…"
+                : "Opportunities ranked by compatibility."
+          }
           action={
             <Link href="/volunteer/onboarding">
               <Button variant="secondary">Edit profile</Button>
@@ -111,6 +165,8 @@ export default function VolunteerDashboardPage() {
                 request={request}
                 matchScore={score}
                 actionLabel="Apply to help"
+                appliedLabel={appliedLabelFor(request.id)}
+                applying={applyingId === request.id}
                 onApply={() =>
                   apply(request.id, request.title, request.ngoId, score)
                 }

@@ -11,8 +11,8 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    const parsed = await parseNeedWithGemini(rawText);
-    return NextResponse.json({ parsed });
+    const { parsed, source } = await parseNeedWithGemini(rawText);
+    return NextResponse.json({ parsed, source });
   } catch (error) {
     return NextResponse.json(
       {

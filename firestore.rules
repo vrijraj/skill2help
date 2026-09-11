@@ -31,7 +31,7 @@ service cloud.firestore {
         && request.resource.data.ngoId is string
         && (request.resource.data.volunteerId == request.auth.uid
           || request.resource.data.ngoId == request.auth.uid);
-      allow update: if signedIn()
+      allow update, delete: if signedIn()
         && (resource.data.volunteerId == request.auth.uid
           || resource.data.ngoId == request.auth.uid);
     }

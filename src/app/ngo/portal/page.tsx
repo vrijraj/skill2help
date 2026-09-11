@@ -42,6 +42,11 @@ export default function NgoPortalPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Parse failed");
       setParsed(data.parsed);
+      setMessage(
+        data.source === "gemini"
+          ? "Parsed with Gemini."
+          : "Parsed successfully.",
+      );
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Parse failed");
     } finally {

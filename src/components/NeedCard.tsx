@@ -12,13 +12,20 @@ export function NeedCard({
   matchScore,
   onApply,
   actionLabel = "Share interest",
+  appliedLabel,
+  applying = false,
 }: {
   request: HelpRequest;
   matchScore?: number;
   onApply?: () => void;
   actionLabel?: string;
+  /** When set, Apply is disabled and this status is shown instead */
+  appliedLabel?: string;
+  applying?: boolean;
   index?: number;
 }) {
+  const alreadyApplied = Boolean(appliedLabel);
+
   return (
     <article className="group grid gap-5 border-b border-border py-8 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
       <div className="min-w-0">
@@ -61,15 +68,20 @@ export function NeedCard({
         </p>
       </div>
 
-      {onApply && (
+      {alreadyApplied ? (
+        <span className="inline-flex w-full shrink-0 items-center justify-center rounded-md bg-positive-soft px-4 py-2.5 text-sm font-semibold text-positive sm:w-auto">
+          {appliedLabel}
+        </span>
+      ) : onApply ? (
         <Button
           variant="secondary"
           className="w-full shrink-0 sm:w-auto"
+          disabled={applying}
           onClick={onApply}
         >
-          {actionLabel}
+          {applying ? "Applying…" : actionLabel}
         </Button>
-      )}
+      ) : null}
     </article>
   );
 }

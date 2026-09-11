@@ -17,18 +17,37 @@ import { CATEGORIES } from "@/lib/types";
 export default function LandingPage() {
   const { profile } = useAuth();
   const { requests } = useHelpRequests();
-  const { createApplication } = useApplications({
+  const { applications, createApplication } = useApplications({
     volunteerId: profile?.uid,
   });
   const router = useRouter();
   const [category, setCategory] = useState("All");
   const [toast, setToast] = useState<string | null>(null);
+  const [applyingId, setApplyingId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     return requests.filter(
       (r) => category === "All" || r.category === category,
     );
   }, [requests, category]);
+
+  const appliedRequestIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const app of applications) {
+      if (app.status !== "rejected") ids.add(app.requestId);
+    }
+    return ids;
+  }, [applications]);
+
+  function appliedLabelFor(requestId: string) {
+    const app = applications.find(
+      (a) => a.requestId === requestId && a.status !== "rejected",
+    );
+    if (!app) return undefined;
+    if (app.status === "accepted") return "Accepted";
+    if (app.status === "invited") return "Invited";
+    return "Applied";
+  }
 
   async function apply(requestId: string, title: string, ngoId: string) {
     if (!profile) {
@@ -39,22 +58,32 @@ export default function LandingPage() {
       setToast("Switch to a volunteer account to share interest.");
       return;
     }
+    if (appliedRequestIds.has(requestId) || applyingId) {
+      setToast("You already applied to this need.");
+      setTimeout(() => setToast(null), 2000);
+      return;
+    }
     const request = requests.find((r) => r.id === requestId);
     const score = request
       ? computeMatchScore(profile, request).score
       : undefined;
-    await createApplication({
-      requestId,
-      volunteerId: profile.uid,
-      volunteerName: profile.displayName,
-      ngoId,
-      status: "pending",
-      score,
-      initiatedBy: "volunteer",
-      requestTitle: title,
-    });
-    setToast("Interest shared with the NGO.");
-    setTimeout(() => setToast(null), 2500);
+    setApplyingId(requestId);
+    try {
+      await createApplication({
+        requestId,
+        volunteerId: profile.uid,
+        volunteerName: profile.displayName,
+        ngoId,
+        status: "pending",
+        score,
+        initiatedBy: "volunteer",
+        requestTitle: title,
+      });
+      setToast("Interest shared with the NGO.");
+      setTimeout(() => setToast(null), 2500);
+    } finally {
+      setApplyingId(null);
+    }
   }
 
   return (
@@ -133,6 +162,12 @@ export default function LandingPage() {
                     apply(request.id, request.title, request.ngoId)
                   }
                   actionLabel="Apply to help"
+                  appliedLabel={
+                    profile?.role === "volunteer"
+                      ? appliedLabelFor(request.id)
+                      : undefined
+                  }
+                  applying={applyingId === request.id}
                 />
               );
             })}

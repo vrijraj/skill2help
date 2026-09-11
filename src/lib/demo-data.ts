@@ -1,4 +1,4 @@
-import type { HelpRequest, MatchResult, UserProfile } from "./types";
+import type { HelpRequest, UserProfile } from "./types";
 
 export const DEMO_REQUESTS: HelpRequest[] = [
   {
@@ -133,41 +133,4 @@ export const DEMO_VOLUNTEERS: UserProfile[] = [
   },
 ];
 
-export function computeMatchScore(
-  volunteer: Pick<UserProfile, "skills" | "location">,
-  request: Pick<HelpRequest, "requiredSkills" | "location">,
-): MatchResult {
-  const skills = (volunteer.skills ?? []).map((s) => s.toLowerCase());
-  const required = request.requiredSkills.map((s) => s.toLowerCase());
-  const matchedSkills = request.requiredSkills.filter((s) =>
-    skills.includes(s.toLowerCase()),
-  );
-  const missingSkills = request.requiredSkills.filter(
-    (s) => !skills.includes(s.toLowerCase()),
-  );
-
-  const skillRatio = required.length
-    ? matchedSkills.length / required.length
-    : 0;
-  const locationBonus =
-    volunteer.location &&
-    request.location &&
-    (volunteer.location.toLowerCase() === request.location.toLowerCase() ||
-      volunteer.location.toLowerCase() === "remote" ||
-      request.location.toLowerCase() === "remote")
-      ? 0.15
-      : 0;
-
-  const score = Math.min(
-    99,
-    Math.round((skillRatio * 0.85 + locationBonus) * 100),
-  );
-
-  return {
-    requestId: "",
-    volunteerId: "",
-    score,
-    matchedSkills,
-    missingSkills,
-  };
-}
+export { computeLocalMatchScore as computeMatchScore } from "./gemini";

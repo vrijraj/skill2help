@@ -1,24 +1,39 @@
 # Skill2Help
 
-Agentic community matchmaker connecting grassroots NGOs with volunteers. Built with Next.js, Firebase, and Gemini — UI inspired by Google Finance.
+Agentic community matchmaker connecting grassroots NGOs with skilled volunteers. Built with Next.js, Firebase, and Gemini.
 
 ## Quick start
 
 ```bash
 npm install
+cp .env.example .env.local
+# fill Firebase + GEMINI_API_KEY
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Without Firebase/Gemini keys the app runs in **demo mode** (localStorage + sample needs + heuristic parsing).
-
 ## Configure Firebase & Gemini
 
-1. Copy `.env.example` → `.env.local`
-2. Fill Firebase web config + `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/)
-3. Deploy `firestore.rules` to your Firebase project
-4. Enable Email/Password and Google sign-in in Firebase Auth
+1. Copy `.env.example` → `.env.local` and add your Firebase web config
+2. Add `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/) (required for parsing & matching)
+3. Deploy Firestore rules:
+
+```bash
+npx firebase login
+npx firebase use your-project-id
+npx firebase deploy --only firestore:rules
+```
+
+4. Enable **Email/Password** and **Google** in Firebase Authentication
+
+## Features
+
+- NGO posts needs in plain language → **Gemini** structures them
+- Volunteers get **Gemini agentic match scores** against live needs
+- Bidirectional flow: volunteer apply + NGO invite / accept / reject
+- Accepted volunteers shown under each request
+- Duplicate cleanup from the NGO dashboard
 
 ## Screens
 
@@ -27,13 +42,12 @@ Without Firebase/Gemini keys the app runs in **demo mode** (localStorage + sampl
 | `/` | Public feed |
 | `/auth` | Login / sign-up (NGO or Volunteer) |
 | `/ngo/portal` | Natural-language need submission + Gemini parse |
-| `/ngo/dashboard` | Posts, AI matches, incoming interest |
+| `/ngo/dashboard` | Posts, Gemini matches, incoming, accepted |
 | `/volunteer/onboarding` | Skills, location, availability |
-| `/volunteer/dashboard` | Ranked matches, invites, applications |
+| `/volunteer/dashboard` | Gemini-ranked matches, invites, applications |
 
 ## Stack
 
 - Next.js App Router + Tailwind CSS
 - Firebase Auth + Cloud Firestore
-- `@google/generative-ai` for need parsing
-- Google Finance–inspired three-column shell (Lists / Feed / Research)
+- `@google/generative-ai` for need parsing and matchmaking
