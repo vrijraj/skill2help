@@ -172,7 +172,7 @@ export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
                         Hi, {profile.displayName.split(" ")[0]}!
                       </p>
                       <p className="mt-0.5 truncate text-sm capitalize text-muted">
-                        {profile.email || profile.role}
+                        {profile.role}
                       </p>
                     </div>
 

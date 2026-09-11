@@ -133,4 +133,43 @@ export const DEMO_VOLUNTEERS: UserProfile[] = [
   },
 ];
 
+export const DEMO_NGOS: UserProfile[] = [
+  {
+    uid: "ngo-demo",
+    email: "hello@brightfutures.org",
+    displayName: "Maya Patel",
+    role: "ngo",
+    orgName: "Bright Futures Trust",
+    skills: ["Education", "Community"],
+    location: "Mumbai",
+    bio: "We run after-school learning programs for underserved children across Mumbai.",
+    onboarded: true,
+    createdAt: Date.now(),
+  },
+  {
+    uid: "ngo-demo-2",
+    email: "team@greenlane.org",
+    displayName: "Arjun Desai",
+    role: "ngo",
+    orgName: "GreenLane Collective",
+    skills: ["Environment"],
+    location: "Pune",
+    bio: "Community-led reforestation and riverside restoration projects.",
+    onboarded: true,
+    createdAt: Date.now(),
+  },
+  {
+    uid: "ngo-demo-3",
+    email: "care@carebridge.org",
+    displayName: "Dr. Neha Rao",
+    role: "ngo",
+    orgName: "CareBridge Clinic",
+    skills: ["Healthcare"],
+    location: "Delhi",
+    bio: "Free weekend health camps and bilingual patient support.",
+    onboarded: true,
+    createdAt: Date.now(),
+  },
+];
+
 export { computeLocalMatchScore as computeMatchScore } from "./gemini";

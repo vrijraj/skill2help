@@ -12,6 +12,7 @@ export function NeedCard({
   request,
   matchScore,
   onApply,
+  onNgoClick,
   actionLabel = "Share interest",
   appliedLabel,
   applying = false,
@@ -20,6 +21,7 @@ export function NeedCard({
   request: HelpRequest;
   matchScore?: number;
   onApply?: () => void;
+  onNgoClick?: () => void;
   actionLabel?: string;
   appliedLabel?: string;
   applying?: boolean;
@@ -66,10 +68,21 @@ export function NeedCard({
               {request.location}
             </span>
           </span>
-          <span className="inline-flex items-center gap-1">
-            <Building2 className="size-3.5 shrink-0" />
-            {request.ngoName}
-          </span>
+          {onNgoClick ? (
+            <button
+              type="button"
+              onClick={onNgoClick}
+              className="inline-flex items-center gap-1 rounded-md text-primary transition-colors hover:underline"
+            >
+              <Building2 className="size-3.5 shrink-0" />
+              {request.ngoName}
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1">
+              <Building2 className="size-3.5 shrink-0" />
+              {request.ngoName}
+            </span>
+          )}
           <span className="text-xs">{timeAgo(request.createdAt)}</span>
         </div>
       </div>

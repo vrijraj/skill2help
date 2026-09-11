@@ -16,6 +16,7 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth-context";
+import { getCategoryIcon } from "@/lib/category-icons";
 import { CATEGORIES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -232,6 +233,7 @@ export default function NgoProfilePage() {
             <div className="mt-5 flex flex-wrap gap-2">
               {FOCUS_AREAS.map((area) => {
                 const active = focusAreas.includes(area);
+                const Icon = getCategoryIcon(area);
                 return (
                   <button
                     key={area}
@@ -244,7 +246,11 @@ export default function NgoProfilePage() {
                         : "border border-border bg-surface text-muted hover:bg-surface-2 hover:text-ink",
                     )}
                   >
-                    {active && <Check className="size-3.5" />}
+                    {active ? (
+                      <Check className="size-3.5" />
+                    ) : Icon ? (
+                      <Icon className="size-3.5" />
+                    ) : null}
                     {area}
                   </button>
                 );

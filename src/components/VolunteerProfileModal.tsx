@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import {
   CalendarDays,
   Check,
-  Mail,
   MapPin,
   Send,
   Sparkles,
@@ -159,15 +158,6 @@ export function VolunteerProfileModal({
           )}
 
           <dl className="mt-5 space-y-4">
-            {volunteer.email && (
-              <div className="flex gap-3">
-                <Mail className="mt-0.5 size-4 shrink-0 text-muted" />
-                <div>
-                  <dt className="text-xs font-medium text-muted">Email</dt>
-                  <dd className="mt-0.5 text-sm text-ink">{volunteer.email}</dd>
-                </div>
-              </div>
-            )}
             {volunteer.location && (
               <div className="flex gap-3">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-muted" />
@@ -238,8 +228,7 @@ export function VolunteerProfileModal({
             </div>
           )}
 
-          {!volunteer.email &&
-            !volunteer.location &&
+          {!volunteer.location &&
             !volunteer.availability &&
             skills.length === 0 &&
             !volunteer.bio && (

@@ -3,16 +3,25 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, X } from "lucide-react";
+import { Building2, Check, Loader2, X } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { NeedCard } from "@/components/NeedCard";
+import {
+  NgoProfileModal,
+  type NgoPreview,
+} from "@/components/NgoProfileModal";
 import { Button } from "@/components/ui/Button";
 import { MatchBadge } from "@/components/ui/MatchBadge";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import { useAuth } from "@/lib/auth-context";
-import { useApplications, useHelpRequests } from "@/lib/store";
+import {
+  fetchNgoProfiles,
+  useApplications,
+  useHelpRequests,
+} from "@/lib/store";
 import { useVolunteerGeminiMatches } from "@/lib/use-gemini-matches";
+import type { HelpRequest, UserProfile } from "@/lib/types";
 
 export default function VolunteerDashboardPage() {
   const { profile, loading } = useAuth();
@@ -28,6 +37,8 @@ export default function VolunteerDashboardPage() {
   const [tab, setTab] = useState<"matches" | "invites" | "apps">("matches");
   const [toast, setToast] = useState<string | null>(null);
   const [applyingId, setApplyingId] = useState<string | null>(null);
+  const [ngos, setNgos] = useState<UserProfile[]>([]);
+  const [ngoPreview, setNgoPreview] = useState<NgoPreview | null>(null);
 
   useEffect(() => {
     if (!loading && (!profile || profile.role !== "volunteer")) {
@@ -38,6 +49,16 @@ export default function VolunteerDashboardPage() {
       router.push("/volunteer/onboarding");
     }
   }, [loading, profile, router]);
+
+  useEffect(() => {
+    fetchNgoProfiles().then(setNgos);
+  }, []);
+
+  const ngoById = useMemo(() => {
+    const map = new Map<string, UserProfile>();
+    for (const ngo of ngos) map.set(ngo.uid, ngo);
+    return map;
+  }, [ngos]);
 
   const applicationByRequest = useMemo(() => {
     const map = new Map<string, (typeof applications)[number]>();
@@ -84,6 +105,28 @@ export default function VolunteerDashboardPage() {
     if (app.status === "accepted") return "Accepted";
     if (app.status === "invited") return "Invited";
     return "Applied";
+  }
+
+  function openNgoProfile(ngoId: string, request?: HelpRequest) {
+    const known = ngoById.get(ngoId);
+    const fallbackName =
+      request?.ngoName ||
+      known?.orgName ||
+      known?.displayName ||
+      "Organization";
+    setNgoPreview({
+      ngo:
+        known ??
+        ({
+          uid: ngoId,
+          email: "",
+          displayName: fallbackName,
+          orgName: fallbackName,
+          role: "ngo",
+          createdAt: 0,
+        } as UserProfile),
+      request,
+    });
   }
 
   async function apply(
@@ -139,7 +182,9 @@ export default function VolunteerDashboardPage() {
           }
           action={
             <Link href="/volunteer/onboarding">
-              <Button variant="secondary">Edit profile</Button>
+              <Button variant="secondary" size="sm" className="h-8 px-3 text-xs">
+                Edit profile
+              </Button>
             </Link>
           }
         />
@@ -157,15 +202,17 @@ export default function VolunteerDashboardPage() {
         </div>
 
         {tab === "matches" && (
-          <div className="mt-6 grid gap-4">
-            {ranked.map(({ request, score }) => (
+          <div className="mt-6 grid gap-3">
+            {ranked.map(({ request, score }, i) => (
               <NeedCard
                 key={request.id}
                 request={request}
                 matchScore={score}
+                index={i}
                 actionLabel="Apply to help"
                 appliedLabel={appliedLabelFor(request.id)}
                 applying={applyingId === request.id}
+                onNgoClick={() => openNgoProfile(request.ngoId, request)}
                 onApply={() =>
                   apply(request.id, request.title, request.ngoId, score)
                 }
@@ -181,46 +228,60 @@ export default function VolunteerDashboardPage() {
                 No NGO invitations yet.
               </div>
             )}
-            {invites.map((invite) => (
-              <div
-                key={invite.id}
-                className="material-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <p className="text-lg font-medium text-ink">
-                    {invite.requestTitle ?? "Opportunity invite"}
-                  </p>
-                  <p className="mt-1 text-sm text-muted">
-                    An NGO requested you to volunteer
-                  </p>
-                  {typeof invite.score === "number" && (
-                    <div className="mt-2">
-                      <MatchBadge score={invite.score} />
-                    </div>
-                  )}
+            {invites.map((invite) => {
+              const request = requests.find((r) => r.id === invite.requestId);
+              const ngoName =
+                request?.ngoName ||
+                ngoById.get(invite.ngoId)?.orgName ||
+                "NGO";
+              return (
+                <div
+                  key={invite.id}
+                  className="material-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-medium text-ink">
+                      {invite.requestTitle ?? "Opportunity invite"}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => openNgoProfile(invite.ngoId, request)}
+                      className="mt-1 inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                    >
+                      <Building2 className="size-3.5" />
+                      {ngoName}
+                    </button>
+                    {typeof invite.score === "number" && (
+                      <div className="mt-2">
+                        <MatchBadge score={invite.score} />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="positive"
+                      className="h-8 px-3 text-xs"
+                      onClick={() =>
+                        updateApplicationStatus(invite.id, "accepted")
+                      }
+                    >
+                      <Check className="size-3" /> Accept
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      className="h-8 px-3 text-xs"
+                      onClick={() =>
+                        updateApplicationStatus(invite.id, "rejected")
+                      }
+                    >
+                      <X className="size-3" /> Reject
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="positive"
-                    onClick={() =>
-                      updateApplicationStatus(invite.id, "accepted")
-                    }
-                  >
-                    <Check className="size-3.5" /> Accept
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    onClick={() =>
-                      updateApplicationStatus(invite.id, "rejected")
-                    }
-                  >
-                    <X className="size-3.5" /> Reject
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -231,24 +292,37 @@ export default function VolunteerDashboardPage() {
                 You haven&apos;t applied yet.
               </div>
             )}
-            {myApps.map((app) => (
-              <div
-                key={app.id}
-                className="material-card flex flex-wrap items-center justify-between gap-3 p-5"
-              >
-                <div>
-                  <p className="text-lg font-medium text-ink">
-                    {app.requestTitle ?? app.requestId}
-                  </p>
-                  <p className="mt-1 text-sm capitalize text-muted">
-                    Status: {app.status}
-                  </p>
+            {myApps.map((app) => {
+              const request = requests.find((r) => r.id === app.requestId);
+              const ngoName =
+                request?.ngoName || ngoById.get(app.ngoId)?.orgName || "NGO";
+              return (
+                <div
+                  key={app.id}
+                  className="material-card flex flex-wrap items-center justify-between gap-3 p-4"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-medium text-ink">
+                      {app.requestTitle ?? app.requestId}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => openNgoProfile(app.ngoId, request)}
+                      className="mt-1 inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                    >
+                      <Building2 className="size-3.5" />
+                      {ngoName}
+                    </button>
+                    <p className="mt-1 text-xs capitalize text-muted">
+                      Status: {app.status}
+                    </p>
+                  </div>
+                  {typeof app.score === "number" && (
+                    <MatchBadge score={app.score} />
+                  )}
                 </div>
-                {typeof app.score === "number" && (
-                  <MatchBadge score={app.score} />
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -258,6 +332,11 @@ export default function VolunteerDashboardPage() {
           {toast}
         </div>
       )}
+
+      <NgoProfileModal
+        preview={ngoPreview}
+        onClose={() => setNgoPreview(null)}
+      />
     </AppShell>
   );
 }

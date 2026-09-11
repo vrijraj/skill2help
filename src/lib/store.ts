@@ -15,7 +15,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { getFirebaseAuth, getFirebaseDb, isFirebaseConfigured } from "./firebase";
-import { DEMO_REQUESTS, DEMO_VOLUNTEERS } from "./demo-data";
+import { DEMO_NGOS, DEMO_REQUESTS, DEMO_VOLUNTEERS } from "./demo-data";
 import type { Application, HelpRequest, ParsedNeed, UserProfile } from "./types";
 
 const REQUESTS_KEY = "skill2help_requests";
@@ -292,6 +292,20 @@ export async function fetchVolunteerCandidates(): Promise<UserProfile[]> {
       return { ...data, uid: data.uid || d.id };
     }),
   );
+}
+
+export async function fetchNgoProfiles(): Promise<UserProfile[]> {
+  if (!isFirebaseConfigured) return DEMO_NGOS;
+  const db = getFirebaseDb();
+  if (!db) return DEMO_NGOS;
+  const snap = await getDocs(
+    query(collection(db, "users"), where("role", "==", "ngo")),
+  );
+  const rows = snap.docs.map((d) => {
+    const data = d.data() as UserProfile;
+    return { ...data, uid: data.uid || d.id };
+  });
+  return rows.length > 0 ? dedupeVolunteers(rows) : DEMO_NGOS;
 }
 
 function normalizeKey(value: string) {
