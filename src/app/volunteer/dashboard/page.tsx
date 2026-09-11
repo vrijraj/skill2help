@@ -8,6 +8,10 @@ import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { NeedCard } from "@/components/NeedCard";
 import {
+  ApplyConfirmModal,
+  type ApplyConfirmTarget,
+} from "@/components/ApplyConfirmModal";
+import {
   NgoProfileModal,
   type NgoPreview,
 } from "@/components/NgoProfileModal";
@@ -37,6 +41,8 @@ export default function VolunteerDashboardPage() {
   const [tab, setTab] = useState<"matches" | "invites" | "apps">("matches");
   const [toast, setToast] = useState<string | null>(null);
   const [applyingId, setApplyingId] = useState<string | null>(null);
+  const [applyConfirm, setApplyConfirm] =
+    useState<ApplyConfirmTarget | null>(null);
   const [ngos, setNgos] = useState<UserProfile[]>([]);
   const [ngoPreview, setNgoPreview] = useState<NgoPreview | null>(null);
 
@@ -129,11 +135,12 @@ export default function VolunteerDashboardPage() {
     });
   }
 
-  async function apply(
+  function requestApply(
     requestId: string,
     title: string,
     ngoId: string,
     score: number,
+    ngoName?: string,
   ) {
     if (!profile || applyingId) return;
     if (applicationByRequest.has(requestId)) {
@@ -141,6 +148,12 @@ export default function VolunteerDashboardPage() {
       setTimeout(() => setToast(null), 2000);
       return;
     }
+    setApplyConfirm({ requestId, title, ngoId, score, ngoName });
+  }
+
+  async function confirmApply() {
+    if (!profile || !applyConfirm || applyingId) return;
+    const { requestId, title, ngoId, score } = applyConfirm;
     setApplyingId(requestId);
     try {
       await createApplication({
@@ -153,6 +166,7 @@ export default function VolunteerDashboardPage() {
         initiatedBy: "volunteer",
         requestTitle: title,
       });
+      setApplyConfirm(null);
       setToast("Application sent");
       setTimeout(() => setToast(null), 2000);
     } finally {
@@ -214,7 +228,13 @@ export default function VolunteerDashboardPage() {
                 applying={applyingId === request.id}
                 onNgoClick={() => openNgoProfile(request.ngoId, request)}
                 onApply={() =>
-                  apply(request.id, request.title, request.ngoId, score)
+                  requestApply(
+                    request.id,
+                    request.title,
+                    request.ngoId,
+                    score,
+                    request.ngoName,
+                  )
                 }
               />
             ))}
@@ -336,6 +356,15 @@ export default function VolunteerDashboardPage() {
       <NgoProfileModal
         preview={ngoPreview}
         onClose={() => setNgoPreview(null)}
+      />
+
+      <ApplyConfirmModal
+        target={applyConfirm}
+        applying={Boolean(applyingId && applyConfirm)}
+        onConfirm={confirmApply}
+        onClose={() => {
+          if (!applyingId) setApplyConfirm(null);
+        }}
       />
     </AppShell>
   );

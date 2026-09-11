@@ -4,6 +4,10 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowRight, Sparkles } from "lucide-react";
+import {
+  ApplyConfirmModal,
+  type ApplyConfirmTarget,
+} from "@/components/ApplyConfirmModal";
 import { AppShell } from "@/components/layout/AppShell";
 import { NeedCard } from "@/components/NeedCard";
 import { CategoryTabs } from "@/components/ui/CategoryTabs";
@@ -23,6 +27,8 @@ export default function LandingPage() {
   const [category, setCategory] = useState("All");
   const [toast, setToast] = useState<string | null>(null);
   const [applyingId, setApplyingId] = useState<string | null>(null);
+  const [applyConfirm, setApplyConfirm] =
+    useState<ApplyConfirmTarget | null>(null);
 
   const filtered = useMemo(() => {
     return requests.filter(
@@ -48,7 +54,12 @@ export default function LandingPage() {
     return "Applied";
   }
 
-  async function apply(requestId: string, title: string, ngoId: string) {
+  function requestApply(
+    requestId: string,
+    title: string,
+    ngoId: string,
+    ngoName?: string,
+  ) {
     if (!profile) {
       router.push("/auth");
       return;
@@ -66,6 +77,12 @@ export default function LandingPage() {
     const score = request
       ? computeMatchScore(profile, request).score
       : undefined;
+    setApplyConfirm({ requestId, title, ngoId, ngoName, score });
+  }
+
+  async function confirmApply() {
+    if (!profile || !applyConfirm || applyingId) return;
+    const { requestId, title, ngoId, score } = applyConfirm;
     setApplyingId(requestId);
     try {
       await createApplication({
@@ -78,6 +95,7 @@ export default function LandingPage() {
         initiatedBy: "volunteer",
         requestTitle: title,
       });
+      setApplyConfirm(null);
       setToast("Interest shared with the NGO.");
       setTimeout(() => setToast(null), 2500);
     } finally {
@@ -150,7 +168,12 @@ export default function LandingPage() {
                   matchScore={score}
                   index={i}
                   onApply={() =>
-                    apply(request.id, request.title, request.ngoId)
+                    requestApply(
+                      request.id,
+                      request.title,
+                      request.ngoId,
+                      request.ngoName,
+                    )
                   }
                   actionLabel="Apply to help"
                   appliedLabel={
@@ -194,7 +217,7 @@ export default function LandingPage() {
             <span className="gm-logo-mark !size-7 !text-[10px]">S2</span>
             <span className="product-name">Skill2Help</span>
           </span>
-          <span>Google-style community matching</span>
+          {/* <span>Google-style community matching</span> */}
         </div>
       </footer>
 
@@ -203,6 +226,15 @@ export default function LandingPage() {
           {toast}
         </div>
       )}
+
+      <ApplyConfirmModal
+        target={applyConfirm}
+        applying={Boolean(applyingId && applyConfirm)}
+        onConfirm={confirmApply}
+        onClose={() => {
+          if (!applyingId) setApplyConfirm(null);
+        }}
+      />
     </AppShell>
   );
 }
