@@ -1,0 +1,28 @@
+import { cn } from "@/lib/utils";
+
+export function SkillChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active?: boolean;
+  onClick?: () => void;
+}) {
+  const Comp = onClick ? "button" : "span";
+  return (
+    <Comp
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={cn(
+        "inline-flex items-center rounded px-2 py-1 text-[12px] font-medium transition",
+        active
+          ? "bg-primary-soft text-primary"
+          : "bg-surface-2 text-muted",
+        onClick && "cursor-pointer hover:bg-primary-soft hover:text-primary",
+      )}
+    >
+      {label}
+    </Comp>
+  );
+}

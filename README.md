@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Skill2Help
 
-## Getting Started
+Agentic community matchmaker connecting grassroots NGOs with volunteers. Built with Next.js, Firebase, and Gemini — UI inspired by Google Finance.
 
-First, run the development server:
+## Quick start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Without Firebase/Gemini keys the app runs in **demo mode** (localStorage + sample needs + heuristic parsing).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Configure Firebase & Gemini
 
-## Learn More
+1. Copy `.env.example` → `.env.local`
+2. Fill Firebase web config + `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/)
+3. Deploy `firestore.rules` to your Firebase project
+4. Enable Email/Password and Google sign-in in Firebase Auth
 
-To learn more about Next.js, take a look at the following resources:
+## Screens
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Route | Role |
+| --- | --- |
+| `/` | Public feed |
+| `/auth` | Login / sign-up (NGO or Volunteer) |
+| `/ngo/portal` | Natural-language need submission + Gemini parse |
+| `/ngo/dashboard` | Posts, AI matches, incoming interest |
+| `/volunteer/onboarding` | Skills, location, availability |
+| `/volunteer/dashboard` | Ranked matches, invites, applications |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Stack
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Next.js App Router + Tailwind CSS
+- Firebase Auth + Cloud Firestore
+- `@google/generative-ai` for need parsing
+- Google Finance–inspired three-column shell (Lists / Feed / Research)
