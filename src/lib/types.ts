@@ -57,6 +57,65 @@ export interface MatchResult {
   missingSkills: string[];
 }
 
+export type AgentStepId = "clarify" | "search" | "outreach" | "schedule";
+
+export interface AgentQuestion {
+  id: string;
+  prompt: string;
+  placeholder?: string;
+}
+
+export interface AgentClarifyResult {
+  ready: boolean;
+  questions: AgentQuestion[];
+  assumptions: string[];
+  refinedNeed: ParsedNeed;
+  summary: string;
+}
+
+export interface AgentSearchCandidate {
+  volunteerId: string;
+  volunteerName: string;
+  score: number;
+  matchedSkills: string[];
+  missingSkills: string[];
+  reason: string;
+}
+
+export interface AgentOutreachDraft {
+  volunteerId: string;
+  volunteerName: string;
+  subject: string;
+  message: string;
+}
+
+export interface AgentScheduleWindow {
+  label: string;
+  rationale: string;
+}
+
+export interface AgentSchedulePlan {
+  suggestedWindows: AgentScheduleWindow[];
+  nextActions: string[];
+  notes: string;
+}
+
+export interface AgentStepTrace {
+  id: AgentStepId;
+  status: "done" | "needs_input" | "skipped";
+  title: string;
+  detail: string;
+}
+
+export interface AgentRunResult {
+  steps: AgentStepTrace[];
+  clarify: AgentClarifyResult;
+  search: AgentSearchCandidate[];
+  outreach: AgentOutreachDraft[];
+  schedule: AgentSchedulePlan;
+  source: "gemini" | "heuristic";
+}
+
 export interface Application {
   id: string;
   requestId: string;

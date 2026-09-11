@@ -13,7 +13,8 @@ Return ONLY valid JSON with this shape:
   "volunteersNeeded": number
 }`;
 
-const MATCH_PROMPT = `You are Skill2Help's agentic matchmaker. Score how well a volunteer fits community help needs.
+const MATCH_PROMPT = `You are Skill2Help's search agent (step 2 of 4 in the matching pipeline).
+Score how well each volunteer fits the clarified community help need.
 Return ONLY valid JSON:
 {
   "matches": [
@@ -52,7 +53,7 @@ export function hasGeminiKey() {
   return Boolean(getApiKey());
 }
 
-function heuristicParse(rawText: string): ParsedNeed {
+export function heuristicParse(rawText: string): ParsedNeed {
   const lower = rawText.toLowerCase();
   let category = "Community";
   if (/teach|school|tutor|english|educat/.test(lower)) category = "Education";
@@ -154,7 +155,7 @@ export function computeLocalMatchScore(
   };
 }
 
-async function generateJson(prompt: string, payload: string) {
+export async function generateJson(prompt: string, payload: string) {
   const apiKey = getApiKey();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured");

@@ -118,7 +118,7 @@ export default function LandingPage() {
           </h1>
           <p className="animate-fade-up stagger-2 mt-4 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
             Match grassroots NGO needs with skilled volunteers — structured by
-            AI, ranked in real time.
+            a multi-step Gemini agent, ranked in real time.
           </p>
           <div className="animate-fade-up stagger-3 mt-8 flex flex-wrap gap-3">
             <Link href="/auth" className="group">

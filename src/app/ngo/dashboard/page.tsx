@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { AgentRunPanel } from "@/components/AgentRunPanel";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -46,7 +47,12 @@ import {
   cleanupDuplicateApplications,
 } from "@/lib/store";
 import { useRequestGeminiMatches } from "@/lib/use-gemini-matches";
-import type { Application, HelpRequest, UserProfile } from "@/lib/types";
+import type {
+  AgentRunResult,
+  Application,
+  HelpRequest,
+  UserProfile,
+} from "@/lib/types";
 import { cn, timeAgo } from "@/lib/utils";
 
 type Tab = "overview" | "matches" | "people";
@@ -189,6 +195,9 @@ export default function NgoDashboardPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [preview, setPreview] = useState<VolunteerPreview | null>(null);
   const [previewAppId, setPreviewAppId] = useState<string | null>(null);
+  const [agentResult, setAgentResult] = useState<AgentRunResult | null>(null);
+  const [agentRunning, setAgentRunning] = useState(false);
+  const [agentInvitingId, setAgentInvitingId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -196,6 +205,13 @@ export default function NgoDashboardPage() {
       router.push("/auth");
     }
   }, [loading, profile, router]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const t = params.get("tab");
+    if (t === "matches" || t === "people" || t === "overview") setTab(t);
+  }, []);
 
   useEffect(() => {
     fetchVolunteerCandidates().then(setCandidates);
@@ -417,6 +433,75 @@ export default function NgoDashboardPage() {
     closePreview();
   }
 
+  useEffect(() => {
+    setAgentResult(null);
+  }, [selectedRequestId]);
+
+  async function runMatchingAgent() {
+    if (!selected || agentRunning) return;
+    setAgentRunning(true);
+    try {
+      const res = await fetch("/api/agent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "run",
+          force: true,
+          orgName: profile?.orgName || profile?.displayName,
+          request: {
+            id: selected.id,
+            title: selected.title,
+            category: selected.category,
+            requiredSkills: selected.requiredSkills,
+            location: selected.location,
+            description: selected.description,
+            urgencyLevel: selected.urgencyLevel,
+            volunteersNeeded: selected.volunteersNeeded,
+            rawText: selected.rawText,
+            ngoName: selected.ngoName,
+          },
+          volunteers: unmatchedCandidates.map((v) => ({
+            uid: v.uid,
+            displayName: v.displayName,
+            skills: v.skills ?? [],
+            location: v.location,
+            availability: v.availability,
+            bio: v.bio,
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Agent run failed");
+      setAgentResult(data as AgentRunResult);
+      setToast(
+        data.source === "gemini"
+          ? "Matching agent finished (Gemini)."
+          : "Matching agent finished.",
+      );
+      setTimeout(() => setToast(null), 2200);
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Agent run failed");
+      setTimeout(() => setToast(null), 2800);
+    } finally {
+      setAgentRunning(false);
+    }
+  }
+
+  async function inviteFromAgent(volunteerId: string, score: number) {
+    const volunteer = candidates.find((v) => v.uid === volunteerId);
+    if (!volunteer) {
+      setToast("Volunteer not found in candidates.");
+      setTimeout(() => setToast(null), 2200);
+      return;
+    }
+    setAgentInvitingId(volunteerId);
+    try {
+      await invite(volunteer, score);
+    } finally {
+      setAgentInvitingId(null);
+    }
+  }
+
   async function cleanDuplicates() {
     if (!profile || cleaning) return;
     setMenuOpen(false);
@@ -472,8 +557,8 @@ export default function NgoDashboardPage() {
           title={orgTitle}
           description={
             matchSource === "gemini"
-              ? "Gemini ranks volunteers for each need. Review applicants and fill your open requests."
-              : "Manage posts, review applicants, and fill your open requests."
+              ? "Run the matching agent (clarify → search → outreach → schedule) or review Gemini-ranked volunteers."
+              : "Manage posts, run the matching agent, and fill your open requests."
           }
           action={
             <div className="flex items-center gap-1.5">
@@ -823,6 +908,18 @@ export default function NgoDashboardPage() {
                         ))}
                       </div>
                     )}
+                  </section>
+
+                  <section className="space-y-5">
+                    <AgentRunPanel
+                      result={agentResult}
+                      running={agentRunning}
+                      onRun={() => void runMatchingAgent()}
+                      onSendInvite={(volunteerId, score) =>
+                        void inviteFromAgent(volunteerId, score)
+                      }
+                      invitingId={agentInvitingId}
+                    />
                   </section>
 
                   <section>
