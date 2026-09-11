@@ -11,9 +11,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bell,
+  CalendarDays,
   Check,
   ClipboardList,
   Loader2,
+  MapPin,
   MoreVertical,
   Plus,
   Send,
@@ -824,21 +826,35 @@ export default function NgoDashboardPage() {
                   </section>
 
                   <section>
-                    <div className="mb-3 flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-medium text-ink">
-                        Suggested matches
-                      </h3>
-                      {matchLoading ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                          <Loader2 className="size-3.5 animate-spin" />
-                          Gemini ranking…
+                    <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-base font-medium text-ink">
+                            Suggested matches
+                          </h3>
+                          {matchLoading ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                              <Loader2 className="size-3.5 animate-spin" />
+                              Ranking…
+                            </span>
+                          ) : matchSource === "gemini" ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
+                              <Sparkles className="size-3" />
+                              Gemini
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-1 text-sm text-muted">
+                          Ranked by skill fit for this need. Open a profile for
+                          full details.
+                        </p>
+                      </div>
+                      {ranked.length > 0 && (
+                        <span className="text-xs font-medium text-muted">
+                          {ranked.length} candidate
+                          {ranked.length === 1 ? "" : "s"}
                         </span>
-                      ) : matchSource === "gemini" ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
-                          <Sparkles className="size-3" />
-                          Gemini
-                        </span>
-                      ) : null}
+                      )}
                     </div>
 
                     {matchLoading && ranked.length === 0 ? (
@@ -847,70 +863,112 @@ export default function NgoDashboardPage() {
                         Finding the best volunteers…
                       </div>
                     ) : ranked.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-border bg-surface px-4 py-8 text-center text-sm text-muted">
+                      <div className="rounded-2xl border border-dashed border-border bg-surface px-4 py-10 text-center text-sm text-muted">
                         No more unmatched volunteers for this need.
                       </div>
                     ) : (
                       <div className="grid gap-3">
                         {ranked.map(
-                          ({
-                            volunteer,
-                            score,
-                            matchedSkills,
-                            missingSkills,
-                            reason,
-                          }) => (
-                            <div
+                          (
+                            {
+                              volunteer,
+                              score,
+                              matchedSkills,
+                              missingSkills,
+                              reason,
+                            },
+                            index,
+                          ) => (
+                            <article
                               key={volunteer.uid}
-                              className="material-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
+                              className="material-card interactive overflow-hidden p-0"
                             >
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openCandidateProfile(volunteer, {
-                                    score,
-                                    matchedSkills,
-                                    missingSkills,
-                                    reason,
-                                  })
-                                }
-                                className="flex min-w-0 items-start gap-3 rounded-xl text-left transition-colors hover:bg-surface-2/60"
-                              >
-                                <Avatar name={volunteer.displayName} />
-                                <div className="min-w-0">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <p className="text-base font-medium text-ink hover:text-primary">
-                                      {volunteer.displayName}
-                                    </p>
-                                    <MatchBadge score={score} />
+                              <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-start sm:gap-4 sm:p-4">
+                                <div className="flex min-w-0 flex-1 gap-3">
+                                  <div className="relative shrink-0">
+                                    <div className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-xs font-medium text-primary">
+                                      {initials(volunteer.displayName) || "?"}
+                                    </div>
+                                    <span className="absolute -left-1 -top-1 flex size-4 items-center justify-center rounded-full bg-ink text-[9px] font-medium text-white">
+                                      {index + 1}
+                                    </span>
                                   </div>
-                                  <p className="mt-1 text-sm text-muted">
-                                    {volunteer.location} ·{" "}
-                                    {volunteer.availability}
-                                  </p>
-                                  {reason && (
-                                    <p className="mt-2 max-w-xl text-sm text-muted">
-                                      {reason}
-                                    </p>
-                                  )}
-                                  <div className="mt-3 flex flex-wrap gap-1.5">
-                                    {matchedSkills.map((s) => (
-                                      <SkillChip key={s} label={s} active />
-                                    ))}
+
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <h4 className="text-sm font-medium text-ink sm:text-[15px]">
+                                        {volunteer.displayName}
+                                      </h4>
+                                      <MatchBadge score={score} />
+                                    </div>
+
+                                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
+                                      {volunteer.location && (
+                                        <span className="inline-flex items-center gap-1">
+                                          <MapPin className="size-3 text-primary/70" />
+                                          {volunteer.location}
+                                        </span>
+                                      )}
+                                      {volunteer.availability && (
+                                        <span className="inline-flex items-center gap-1">
+                                          <CalendarDays className="size-3 text-primary/70" />
+                                          {volunteer.availability}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {reason && (
+                                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted">
+                                        {reason}
+                                      </p>
+                                    )}
+
+                                    {(matchedSkills.length > 0 ||
+                                      (missingSkills?.length ?? 0) > 0) && (
+                                      <div className="mt-2 flex flex-wrap gap-1">
+                                        {matchedSkills.map((s) => (
+                                          <SkillChip
+                                            key={s}
+                                            label={s}
+                                            active
+                                          />
+                                        ))}
+                                        {missingSkills?.slice(0, 3).map((s) => (
+                                          <SkillChip key={s} label={s} />
+                                        ))}
+                                      </div>
+                                    )}
                                   </div>
-                                  <p className="mt-2 text-xs text-primary">
-                                    View profile
-                                  </p>
                                 </div>
-                              </button>
-                              <Button
-                                size="sm"
-                                className="shrink-0 self-stretch sm:self-center"
-                                onClick={() => invite(volunteer, score)}
-                              >
-                                Invite
-                              </Button>
-                            </div>
+
+                                <div className="flex shrink-0 flex-row items-center gap-1.5 sm:flex-col sm:items-stretch sm:justify-center">
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-8 px-3 text-xs"
+                                    onClick={() =>
+                                      openCandidateProfile(volunteer, {
+                                        score,
+                                        matchedSkills,
+                                        missingSkills,
+                                        reason,
+                                      })
+                                    }
+                                  >
+                                    <UserRound className="size-3" />
+                                    Profile
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    className="h-8 px-3 text-xs"
+                                    onClick={() => invite(volunteer, score)}
+                                  >
+                                    <Send className="size-3" />
+                                    Invite
+                                  </Button>
+                                </div>
+                              </div>
+                            </article>
                           ),
                         )}
                       </div>
