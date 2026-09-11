@@ -48,7 +48,6 @@ export default function VolunteerDashboardPage() {
         map.set(app.requestId, app);
         continue;
       }
-      // Prefer accepted > invited > pending
       const rank = { accepted: 3, invited: 2, pending: 1, rejected: 0 };
       if (rank[app.status] > rank[existing.status]) {
         map.set(app.requestId, app);
@@ -128,7 +127,7 @@ export default function VolunteerDashboardPage() {
 
   return (
     <AppShell>
-      <div className="page-wrap py-12 sm:py-16">
+      <div className="page-wrap py-10 sm:py-12">
         <PageHeader
           title={`Hello, ${profile.displayName.split(" ")[0]}`}
           description={
@@ -158,7 +157,7 @@ export default function VolunteerDashboardPage() {
         </div>
 
         {tab === "matches" && (
-          <div>
+          <div className="mt-6 grid gap-4">
             {ranked.map(({ request, score }) => (
               <NeedCard
                 key={request.id}
@@ -176,19 +175,19 @@ export default function VolunteerDashboardPage() {
         )}
 
         {tab === "invites" && (
-          <div>
+          <div className="mt-6 grid gap-3">
             {invites.length === 0 && (
-              <p className="py-20 text-center text-muted">
+              <div className="material-card px-6 py-16 text-center text-muted">
                 No NGO invitations yet.
-              </p>
+              </div>
             )}
             {invites.map((invite) => (
               <div
                 key={invite.id}
-                className="flex flex-col gap-4 border-b border-border py-7 sm:flex-row sm:items-center sm:justify-between"
+                className="material-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <p className="font-display text-2xl text-ink">
+                  <p className="text-lg font-medium text-ink">
                     {invite.requestTitle ?? "Opportunity invite"}
                   </p>
                   <p className="mt-1 text-sm text-muted">
@@ -226,19 +225,19 @@ export default function VolunteerDashboardPage() {
         )}
 
         {tab === "apps" && (
-          <div>
+          <div className="mt-6 grid gap-3">
             {myApps.length === 0 && (
-              <p className="py-20 text-center text-muted">
+              <div className="material-card px-6 py-16 text-center text-muted">
                 You haven&apos;t applied yet.
-              </p>
+              </div>
             )}
             {myApps.map((app) => (
               <div
                 key={app.id}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-7"
+                className="material-card flex flex-wrap items-center justify-between gap-3 p-5"
               >
                 <div>
-                  <p className="font-display text-2xl text-ink">
+                  <p className="text-lg font-medium text-ink">
                     {app.requestTitle ?? app.requestId}
                   </p>
                   <p className="mt-1 text-sm capitalize text-muted">
@@ -255,7 +254,7 @@ export default function VolunteerDashboardPage() {
       </div>
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-md bg-ink px-4 py-2.5 text-sm text-white">
+        <div className="animate-fade-up fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-ink px-4 py-3 text-sm font-medium text-white">
           {toast}
         </div>
       )}

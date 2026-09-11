@@ -11,12 +11,12 @@ type Variant =
 
 const styles: Record<Variant, string> = {
   primary: "bg-primary text-white hover:bg-primary-hover",
-  secondary:
-    "bg-surface text-foreground border border-border hover:border-[#c9d5cf] hover:bg-surface-2",
-  ghost: "bg-transparent text-muted hover:bg-surface-2 hover:text-foreground",
-  danger: "bg-negative-soft text-negative hover:brightness-95",
-  positive: "bg-positive-soft text-positive hover:brightness-95",
-  inverse: "bg-white text-ink hover:bg-white/90",
+  secondary: "bg-primary-soft text-primary hover:bg-[#d2e3fc]",
+  ghost:
+    "bg-transparent text-primary border border-border hover:bg-surface-2",
+  danger: "bg-negative-soft text-negative hover:brightness-[0.98]",
+  positive: "bg-positive-soft text-positive hover:brightness-[0.98]",
+  inverse: "bg-white text-primary border border-border hover:bg-surface-2",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -35,10 +35,10 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-md font-semibold tracking-tight transition duration-150 disabled:pointer-events-none disabled:opacity-45",
-        size === "sm" && "px-3 py-2 text-xs",
-        size === "md" && "px-4 py-2.5 text-sm",
-        size === "lg" && "min-h-12 px-6 py-3 text-[15px]",
+        "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[0.01em] transition duration-150 disabled:pointer-events-none disabled:opacity-40",
+        size === "sm" && "h-9 px-4 text-sm",
+        size === "md" && "h-10 px-6 text-sm",
+        size === "lg" && "h-12 px-7 text-[15px]",
         styles[variant],
         className,
       )}

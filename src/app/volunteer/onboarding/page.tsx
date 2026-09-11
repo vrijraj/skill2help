@@ -81,15 +81,18 @@ export default function VolunteerOnboardingPage() {
 
   return (
     <AppShell>
-      <div className="page-wrap-narrow py-12 sm:py-16">
+      <div className="page-wrap-narrow py-10 sm:py-12">
         <PageHeader
           title="Your profile"
           description="Skills and availability help us score the right opportunities."
         />
 
-        <form onSubmit={onSubmit} className="mt-10 space-y-8">
+        <form
+          onSubmit={onSubmit}
+          className="material-card mt-8 space-y-7 p-6 sm:p-8"
+        >
           <div>
-            <label className="text-sm font-semibold text-ink">Skills</label>
+            <label className="text-sm font-medium text-ink">Skills</label>
             <div className="mt-3 flex flex-wrap gap-2">
               {SUGGESTED.map((s) => (
                 <SkillChip
@@ -127,7 +130,7 @@ export default function VolunteerOnboardingPage() {
                     key={s}
                     type="button"
                     onClick={() => toggleSkill(s)}
-                    className="inline-flex items-center gap-1 rounded bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary"
+                    className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary"
                   >
                     {s} <X className="size-3" />
                   </button>
@@ -137,7 +140,7 @@ export default function VolunteerOnboardingPage() {
           </div>
 
           <div>
-            <label className="text-sm font-semibold text-ink">Location</label>
+            <label className="text-sm font-medium text-ink">Location</label>
             <input
               required
               value={location}
@@ -148,9 +151,7 @@ export default function VolunteerOnboardingPage() {
           </div>
 
           <div>
-            <label className="text-sm font-semibold text-ink">
-              Availability
-            </label>
+            <label className="text-sm font-medium text-ink">Availability</label>
             <select
               value={availability}
               onChange={(e) => setAvailability(e.target.value)}
@@ -164,7 +165,7 @@ export default function VolunteerOnboardingPage() {
           </div>
 
           <div>
-            <label className="text-sm font-semibold text-ink">Short bio</label>
+            <label className="text-sm font-medium text-ink">Short bio</label>
             <textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}

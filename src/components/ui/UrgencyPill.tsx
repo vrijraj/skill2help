@@ -2,9 +2,9 @@ import { cn } from "@/lib/utils";
 import type { UrgencyLevel } from "@/lib/types";
 
 const map: Record<UrgencyLevel, string> = {
-  Low: "text-muted",
-  Medium: "text-warning",
-  High: "text-negative",
+  Low: "bg-surface-2 text-muted",
+  Medium: "bg-warning-soft text-[#b06000]",
+  High: "bg-negative-soft text-negative",
 };
 
 export function UrgencyPill({
@@ -15,7 +15,13 @@ export function UrgencyPill({
   className?: string;
 }) {
   return (
-    <span className={cn("text-xs font-medium", map[level], className)}>
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+        map[level],
+        className,
+      )}
+    >
       {level}
     </span>
   );

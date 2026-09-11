@@ -15,7 +15,7 @@ export function SkillChip({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center rounded px-2 py-1 text-[12px] font-medium transition",
+        "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition",
         active
           ? "bg-primary-soft text-primary"
           : "bg-surface-2 text-muted",

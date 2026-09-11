@@ -6,7 +6,6 @@ import { SiteNav } from "./SiteNav";
 
 export function AppShell({
   children,
-  overlayNav,
 }: {
   children: ReactNode;
   overlayNav?: boolean;
@@ -16,11 +15,9 @@ export function AppShell({
   bare?: boolean;
 }) {
   const pathname = usePathname();
-  const overlay = overlayNav ?? pathname === "/";
-
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteNav overlay={overlay} />
+    <div className="flex min-h-screen flex-col bg-background">
+      <SiteNav overlay={pathname === "/"} />
       <main className="flex-1">{children}</main>
     </div>
   );

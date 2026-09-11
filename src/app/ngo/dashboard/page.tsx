@@ -1,9 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, X } from "lucide-react";
+import {
+  Check,
+  Loader2,
+  MoreVertical,
+  Plus,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -20,10 +34,10 @@ import {
   cleanupDuplicateApplications,
 } from "@/lib/store";
 import { useRequestGeminiMatches } from "@/lib/use-gemini-matches";
-import type { Application, UserProfile } from "@/lib/types";
+import type { Application, HelpRequest, UserProfile } from "@/lib/types";
 import { cn, timeAgo } from "@/lib/utils";
 
-type Tab = "requests" | "matches" | "incoming" | "accepted";
+type Tab = "overview" | "matches" | "people";
 
 function statusLabel(status: Application["status"]) {
   switch (status) {
@@ -40,19 +54,116 @@ function statusLabel(status: Application["status"]) {
   }
 }
 
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" }) {
+  return (
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full bg-primary-soft font-medium text-primary",
+        size === "sm" ? "size-8 text-xs" : "size-10 text-sm",
+      )}
+      aria-hidden
+    >
+      {initials(name) || "?"}
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  hint,
+  accent,
+}: {
+  label: string;
+  value: number;
+  hint?: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="material-card px-4 py-4">
+      <p className="text-xs font-medium text-muted">{label}</p>
+      <p
+        className={cn(
+          "mt-1 text-2xl font-normal tabular-nums tracking-tight",
+          accent && value > 0 ? "text-primary" : "text-ink",
+        )}
+      >
+        {value}
+      </p>
+      {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+function EmptyState({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="material-card flex flex-col items-center px-6 py-14 text-center">
+      <div className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+        <Users className="size-5" />
+      </div>
+      <p className="mt-4 text-base font-medium text-ink">{title}</p>
+      <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+function FillBar({ filled, needed }: { filled: number; needed: number }) {
+  const target = Math.max(needed, 1);
+  const pct = Math.min(100, Math.round((filled / target) * 100));
+  return (
+    <div className="mt-3">
+      <div className="mb-1.5 flex items-center justify-between text-xs text-muted">
+        <span>
+          {filled} of {needed} volunteers
+        </span>
+        <span className="tabular-nums">{pct}%</span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+        <div
+          className={cn(
+            "h-full rounded-full transition-all",
+            pct >= 100 ? "bg-positive" : "bg-primary",
+          )}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function NgoDashboardPage() {
   const { profile, loading } = useAuth();
   const { requests } = useHelpRequests();
   const { applications, createApplication, updateApplicationStatus } =
     useApplications({ ngoId: profile?.uid });
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("requests");
+  const [tab, setTab] = useState<Tab>("overview");
   const [candidates, setCandidates] = useState<UserProfile[]>([]);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(
     null,
   );
   const [toast, setToast] = useState<string | null>(null);
   const [cleaning, setCleaning] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!loading && (!profile || profile.role !== "ngo")) {
@@ -64,9 +175,29 @@ export default function NgoDashboardPage() {
     fetchVolunteerCandidates().then(setCandidates);
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
   const myRequests = useMemo(() => {
     if (!profile) return [];
-    return requests.filter((r) => r.ngoId === profile.uid);
+    return requests
+      .filter((r) => r.ngoId === profile.uid)
+      .sort((a, b) => b.createdAt - a.createdAt);
   }, [requests, profile]);
 
   useEffect(() => {
@@ -114,11 +245,31 @@ export default function NgoDashboardPage() {
       .sort((a, b) => b.score - a.score);
   }, [unmatchedCandidates, geminiMatches]);
 
-  const incoming = applications.filter(
-    (a) => a.initiatedBy === "volunteer" && a.status === "pending",
+  const incoming = useMemo(
+    () =>
+      applications.filter(
+        (a) => a.initiatedBy === "volunteer" && a.status === "pending",
+      ),
+    [applications],
   );
 
-  const accepted = applications.filter((a) => a.status === "accepted");
+  const accepted = useMemo(
+    () => applications.filter((a) => a.status === "accepted"),
+    [applications],
+  );
+
+  const invitesSent = useMemo(
+    () =>
+      applications.filter(
+        (a) => a.initiatedBy === "ngo" && a.status === "invited",
+      ).length,
+    [applications],
+  );
+
+  const openRequests = useMemo(
+    () => myRequests.filter((r) => r.status === "open").length,
+    [myRequests],
+  );
 
   const volunteersOnSelected = useMemo(() => {
     if (!selectedRequestId) return [];
@@ -140,6 +291,22 @@ export default function NgoDashboardPage() {
     return applications.filter(
       (a) => a.requestId === requestId && a.status === "accepted",
     ).length;
+  }
+
+  function neededFor(r: HelpRequest) {
+    return r.volunteersNeeded && r.volunteersNeeded > 0
+      ? r.volunteersNeeded
+      : 1;
+  }
+
+  function goToMatches(requestId: string) {
+    setSelectedRequestId(requestId);
+    setTab("matches");
+  }
+
+  function goToPeople(requestId?: string) {
+    if (requestId) setSelectedRequestId(requestId);
+    setTab("people");
   }
 
   async function invite(volunteer: UserProfile, score: number) {
@@ -171,6 +338,7 @@ export default function NgoDashboardPage() {
 
   async function cleanDuplicates() {
     if (!profile || cleaning) return;
+    setMenuOpen(false);
     setCleaning(true);
     try {
       const removedRequests = await cleanupDuplicateRequests(profile.uid);
@@ -183,12 +351,24 @@ export default function NgoDashboardPage() {
       setTimeout(() => setToast(null), 3500);
     } catch (err) {
       setToast(
-        err instanceof Error ? err.message : "Cleanup failed — check Firestore rules",
+        err instanceof Error
+          ? err.message
+          : "Cleanup failed — check Firestore rules",
       );
       setTimeout(() => setToast(null), 3500);
     } finally {
       setCleaning(false);
     }
+  }
+
+  async function acceptApp(app: Application) {
+    await updateApplicationStatus(app.id, "accepted");
+    setToast(`${app.volunteerName} accepted`);
+    setTimeout(() => setToast(null), 2000);
+  }
+
+  async function rejectApp(app: Application) {
+    await updateApplicationStatus(app.id, "rejected");
   }
 
   if (loading || !profile) {
@@ -199,377 +379,503 @@ export default function NgoDashboardPage() {
     );
   }
 
+  const orgTitle =
+    profile.orgName?.trim() || profile.displayName || "Dashboard";
+
   return (
     <AppShell>
-      <div className="page-wrap py-12 sm:py-16">
+      <div className="page-wrap py-10 sm:py-12">
         <PageHeader
-          title="Your hub"
+          title={orgTitle}
           description={
             matchSource === "gemini"
-              ? "Gemini ranks volunteers for each need. Manage invites and accepted helpers here."
-              : "Manage posts, review matches, and see accepted volunteers under each request."
+              ? "Gemini ranks volunteers for each need. Review applicants and fill your open requests."
+              : "Manage posts, review applicants, and fill your open requests."
           }
           action={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                disabled={cleaning}
-                onClick={cleanDuplicates}
-              >
-                {cleaning ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : null}
-                Clean duplicates
-              </Button>
+            <div className="flex items-center gap-1.5">
+              <div className="relative" ref={menuRef}>
+                <button
+                  type="button"
+                  aria-label="More actions"
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen((v) => !v)}
+                  className="inline-flex size-10 items-center justify-center rounded-full text-muted hover:bg-surface-2"
+                >
+                  {cleaning ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <MoreVertical className="size-5" />
+                  )}
+                </button>
+                {menuOpen && (
+                  <div className="animate-fade-up absolute right-0 z-40 mt-1 w-52 overflow-hidden rounded-2xl border border-border bg-surface">
+                    <button
+                      type="button"
+                      disabled={cleaning}
+                      onClick={cleanDuplicates}
+                      className="w-full px-4 py-2.5 text-left text-sm text-ink hover:bg-surface-2 disabled:opacity-50"
+                    >
+                      Clean duplicates
+                    </button>
+                  </div>
+                )}
+              </div>
               <Link href="/ngo/portal">
-                <Button>Post a need</Button>
+                <Button>
+                  <Plus className="size-4" />
+                  Post a need
+                </Button>
               </Link>
             </div>
           }
         />
+
+        <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard label="Open requests" value={openRequests} />
+          <StatCard
+            label="Pending review"
+            value={incoming.length}
+            hint={incoming.length > 0 ? "Needs attention" : undefined}
+            accent
+          />
+          <StatCard label="Accepted" value={accepted.length} />
+          <StatCard label="Invites sent" value={invitesSent} />
+        </div>
 
         <div className="mt-8">
           <UnderlineTabs
             active={tab}
             onChange={setTab}
             tabs={[
-              { id: "requests", label: "Requests" },
+              { id: "overview", label: "Overview" },
               { id: "matches", label: "Matches" },
               {
-                id: "incoming",
-                label:
-                  incoming.length > 0
-                    ? `Incoming (${incoming.length})`
-                    : "Incoming",
-              },
-              {
-                id: "accepted",
+                id: "people",
                 label:
                   accepted.length > 0
-                    ? `Accepted (${accepted.length})`
-                    : "Accepted",
+                    ? `People (${accepted.length})`
+                    : "People",
               },
             ]}
           />
         </div>
 
-        {tab === "requests" && (
-          <div>
-            {myRequests.length === 0 && (
-              <p className="py-20 text-center text-muted">
-                No requests yet.{" "}
-                <Link href="/ngo/portal" className="font-semibold text-primary">
-                  Post a need
-                </Link>
-              </p>
-            )}
-            {myRequests.map((r) => {
-              const count = acceptedCountFor(r.id);
-              return (
-                <div
-                  key={r.id}
-                  className="border-b border-border py-7"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedRequestId(r.id);
-                      setTab("matches");
-                    }}
-                    className="group flex w-full flex-col gap-2 text-left sm:flex-row sm:items-end sm:justify-between"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-                        <span className="font-semibold uppercase tracking-[0.14em] text-primary">
-                          {r.category}
-                        </span>
-                        <span className="text-border">·</span>
-                        <UrgencyPill level={r.urgencyLevel} />
-                        {count > 0 && (
-                          <>
-                            <span className="text-border">·</span>
-                            <span className="font-semibold text-positive">
-                              {count} accepted volunteer{count === 1 ? "" : "s"}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                      <p className="font-display mt-2 text-2xl text-ink group-hover:text-primary">
-                        {r.title}
-                      </p>
-                      <p className="mt-1 text-sm text-muted">
-                        {r.location} · {timeAgo(r.createdAt)}
-                      </p>
-                    </div>
-                    <span className="text-sm font-semibold text-primary">
-                      View matches →
-                    </span>
-                  </button>
-                  {count > 0 && (
-                    <div className="mt-4 rounded-md bg-primary-soft/50 px-4 py-3">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                        Volunteers on this request
-                      </p>
-                      <ul className="mt-2 space-y-1">
-                        {applications
-                          .filter(
-                            (a) =>
-                              a.requestId === r.id && a.status === "accepted",
-                          )
-                          .map((a) => (
-                            <li
-                              key={a.id}
-                              className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                            >
-                              <span className="font-medium text-ink">
-                                {a.volunteerName}
-                              </span>
-                              <span className="text-positive">Accepted</span>
-                            </li>
-                          ))}
-                      </ul>
-                      <button
-                        type="button"
-                        className="mt-3 text-sm font-semibold text-primary"
-                        onClick={() => {
-                          setSelectedRequestId(r.id);
-                          setTab("accepted");
-                        }}
-                      >
-                        See all accepted →
-                      </button>
-                    </div>
-                  )}
+        {tab === "overview" && (
+          <div className="mt-6 space-y-8">
+            {incoming.length > 0 && (
+              <section>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 className="text-sm font-medium text-ink">
+                    Needs attention
+                  </h2>
+                  <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
+                    {incoming.length} pending
+                  </span>
                 </div>
-              );
-            })}
+                <div className="grid gap-3">
+                  {incoming.map((app) => (
+                    <div
+                      key={app.id}
+                      className="material-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <Avatar name={app.volunteerName} />
+                        <div className="min-w-0">
+                          <p className="font-medium text-ink">
+                            {app.volunteerName}
+                          </p>
+                          <p className="mt-0.5 truncate text-sm text-muted">
+                            Applied to {app.requestTitle ?? "your need"}
+                          </p>
+                          {typeof app.score === "number" && (
+                            <div className="mt-2">
+                              <MatchBadge score={app.score} />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 gap-2 self-stretch sm:self-center">
+                        <Button
+                          size="sm"
+                          variant="positive"
+                          onClick={() => acceptApp(app)}
+                        >
+                          <Check className="size-3.5" /> Accept
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => rejectApp(app)}
+                        >
+                          <X className="size-3.5" /> Reject
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-medium text-ink">Your requests</h2>
+                {myRequests.length > 0 && (
+                  <Link
+                    href="/ngo/portal"
+                    className="text-sm font-medium text-primary"
+                  >
+                    Post another
+                  </Link>
+                )}
+              </div>
+
+              {myRequests.length === 0 ? (
+                <EmptyState
+                  title="No requests yet"
+                  description="Describe a community need in plain language. Gemini will structure it so volunteers can match."
+                  action={
+                    <Link href="/ngo/portal">
+                      <Button>
+                        <Plus className="size-4" />
+                        Post a need
+                      </Button>
+                    </Link>
+                  }
+                />
+              ) : (
+                <div className="grid gap-3">
+                  {myRequests.map((r) => {
+                    const filled = acceptedCountFor(r.id);
+                    const needed = neededFor(r);
+                    return (
+                      <div key={r.id} className="material-card p-5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
+                            {r.category}
+                          </span>
+                          <UrgencyPill level={r.urgencyLevel} />
+                          <span className="text-xs capitalize text-muted">
+                            {r.status}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-lg font-medium text-ink">
+                          {r.title}
+                        </p>
+                        <p className="mt-1 text-sm text-muted">
+                          {r.location} · {timeAgo(r.createdAt)}
+                        </p>
+                        <FillBar filled={filled} needed={needed} />
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <Button
+                            size="sm"
+                            onClick={() => goToMatches(r.id)}
+                          >
+                            <Sparkles className="size-3.5" />
+                            Find matches
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => goToPeople(r.id)}
+                          >
+                            View team
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
         )}
 
         {tab === "matches" && (
           <div className="mt-6">
-            <div className="mb-6 flex flex-wrap gap-2">
-              {myRequests.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => setSelectedRequestId(r.id)}
-                  className={cn(
-                    "rounded-md px-3 py-2 text-xs font-semibold transition",
-                    selectedRequestId === r.id
-                      ? "bg-primary text-white"
-                      : "bg-surface-2 text-muted hover:text-foreground",
-                  )}
-                >
-                  {r.title.slice(0, 36)}
-                  {r.title.length > 36 ? "…" : ""}
-                </button>
-              ))}
-            </div>
-
-            {selected && (
-              <div className="mb-10">
-                <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
-                  Volunteers on this request
-                </h3>
-                {volunteersOnSelected.length === 0 ? (
-                  <p className="mt-3 text-sm text-muted">
-                    No volunteers linked yet. Invite from suggested matches
-                    below, or accept people from Incoming.
+            {myRequests.length === 0 ? (
+              <EmptyState
+                title="Post a need to see matches"
+                description="Once you publish a request, Gemini will rank volunteers by skill fit."
+                action={
+                  <Link href="/ngo/portal">
+                    <Button>
+                      <Plus className="size-4" />
+                      Post a need
+                    </Button>
+                  </Link>
+                }
+              />
+            ) : (
+              <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+                <aside className="material-card h-fit p-2 lg:sticky lg:top-20">
+                  <p className="px-3 pb-2 pt-2 text-xs font-medium text-muted">
+                    Select a need
                   </p>
-                ) : (
-                  <div className="mt-2">
-                    {volunteersOnSelected.map((app) => (
-                      <div
-                        key={app.id}
-                        className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4"
+                  <div className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+                    {myRequests.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => setSelectedRequestId(r.id)}
+                        className={cn(
+                          "shrink-0 rounded-lg px-3 py-2.5 text-left text-sm transition lg:w-full",
+                          selectedRequestId === r.id
+                            ? "bg-primary-soft font-medium text-primary"
+                            : "text-ink hover:bg-surface-2",
+                        )}
                       >
-                        <div>
-                          <p className="font-medium text-ink">
-                            {app.volunteerName}
-                          </p>
-                          <p className="text-sm text-muted">
-                            {statusLabel(app.status)}
-                            {typeof app.score === "number"
-                              ? ` · ${app.score}% match`
-                              : ""}
-                          </p>
-                        </div>
-                        {app.status === "pending" && (
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              variant="positive"
-                              onClick={() =>
-                                updateApplicationStatus(app.id, "accepted")
-                              }
-                            >
-                              <Check className="size-3.5" /> Accept
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="danger"
-                              onClick={() =>
-                                updateApplicationStatus(app.id, "rejected")
-                              }
-                            >
-                              <X className="size-3.5" /> Reject
-                            </Button>
-                          </div>
-                        )}
-                        {app.status === "accepted" && (
-                          <span className="text-sm font-semibold text-positive">
-                            Confirmed
-                          </span>
-                        )}
+                        <span className="line-clamp-2">{r.title}</span>
+                        <span className="mt-0.5 block text-xs font-normal text-muted">
+                          {acceptedCountFor(r.id)}/{neededFor(r)} filled
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </aside>
+
+                <div className="min-w-0 space-y-5">
+                  {selected && (
+                    <div className="material-card p-5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
+                          {selected.category}
+                        </span>
+                        <UrgencyPill level={selected.urgencyLevel} />
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
-              {matchLoading
-                ? "Gemini is ranking volunteers…"
-                : matchSource === "gemini"
-                  ? "Gemini suggested matches"
-                  : "Suggested matches"}
-            </h3>
-            {ranked.map(({ volunteer, score, matchedSkills, reason }) => (
-              <div
-                key={volunteer.uid}
-                className="flex flex-col gap-4 border-b border-border py-7 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <div className="flex flex-wrap items-baseline gap-3">
-                    <p className="font-display text-2xl text-ink">
-                      {volunteer.displayName}
-                    </p>
-                    <MatchBadge score={score} />
-                  </div>
-                  <p className="mt-1 text-sm text-muted">
-                    {volunteer.location} · {volunteer.availability}
-                  </p>
-                  {reason && (
-                    <p className="mt-2 max-w-xl text-sm text-muted">{reason}</p>
-                  )}
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {matchedSkills.map((s) => (
-                      <SkillChip key={s} label={s} active />
-                    ))}
-                  </div>
-                </div>
-                <Button size="sm" onClick={() => invite(volunteer, score)}>
-                  Request to volunteer
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {tab === "incoming" && (
-          <div>
-            {incoming.length === 0 && (
-              <p className="py-20 text-center text-muted">
-                No pending applications yet.
-              </p>
-            )}
-            {incoming.map((app) => (
-              <div
-                key={app.id}
-                className="flex flex-col gap-4 border-b border-border py-7 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <p className="font-display text-2xl text-ink">
-                    {app.volunteerName}
-                  </p>
-                  <p className="mt-1 text-sm text-muted">
-                    Interested in {app.requestTitle ?? "your need"}
-                  </p>
-                  {typeof app.score === "number" && (
-                    <div className="mt-2">
-                      <MatchBadge score={app.score} />
+                      <h2 className="mt-2 text-xl font-medium text-ink">
+                        {selected.title}
+                      </h2>
+                      <p className="mt-1 text-sm text-muted">
+                        {selected.location} · {timeAgo(selected.createdAt)}
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {selected.requiredSkills.map((s) => (
+                          <SkillChip key={s} label={s} />
+                        ))}
+                      </div>
+                      <FillBar
+                        filled={acceptedCountFor(selected.id)}
+                        needed={neededFor(selected)}
+                      />
                     </div>
                   )}
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="positive"
-                    onClick={() => {
-                      updateApplicationStatus(app.id, "accepted");
-                      setToast(`${app.volunteerName} accepted`);
-                      setTimeout(() => setToast(null), 2000);
-                    }}
-                  >
-                    <Check className="size-3.5" /> Accept
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    onClick={() =>
-                      updateApplicationStatus(app.id, "rejected")
-                    }
-                  >
-                    <X className="size-3.5" /> Reject
-                  </Button>
+
+                  <section>
+                    <h3 className="mb-3 text-sm font-medium text-ink">
+                      Linked volunteers
+                    </h3>
+                    {volunteersOnSelected.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-border bg-surface px-4 py-8 text-center text-sm text-muted">
+                        No one linked yet. Invite from suggestions below, or
+                        accept applicants from Overview.
+                      </div>
+                    ) : (
+                      <div className="material-card divide-y divide-border">
+                        {volunteersOnSelected.map((app) => (
+                          <div
+                            key={app.id}
+                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <Avatar name={app.volunteerName} size="sm" />
+                              <div className="min-w-0">
+                                <p className="font-medium text-ink">
+                                  {app.volunteerName}
+                                </p>
+                                <p className="text-sm text-muted">
+                                  {statusLabel(app.status)}
+                                  {typeof app.score === "number"
+                                    ? ` · ${app.score}% match`
+                                    : ""}
+                                </p>
+                              </div>
+                            </div>
+                            {app.status === "pending" && (
+                              <div className="flex gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="positive"
+                                  onClick={() => acceptApp(app)}
+                                >
+                                  <Check className="size-3.5" /> Accept
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="danger"
+                                  onClick={() => rejectApp(app)}
+                                >
+                                  <X className="size-3.5" /> Reject
+                                </Button>
+                              </div>
+                            )}
+                            {app.status === "accepted" && (
+                              <span className="text-sm font-medium text-positive">
+                                Confirmed
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  <section>
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-medium text-ink">
+                        Suggested matches
+                      </h3>
+                      {matchLoading ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                          <Loader2 className="size-3.5 animate-spin" />
+                          Gemini ranking…
+                        </span>
+                      ) : matchSource === "gemini" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
+                          <Sparkles className="size-3" />
+                          Gemini
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {matchLoading && ranked.length === 0 ? (
+                      <div className="material-card flex items-center justify-center gap-2 px-6 py-14 text-sm text-muted">
+                        <Loader2 className="size-4 animate-spin" />
+                        Finding the best volunteers…
+                      </div>
+                    ) : ranked.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-border bg-surface px-4 py-8 text-center text-sm text-muted">
+                        No more unmatched volunteers for this need.
+                      </div>
+                    ) : (
+                      <div className="grid gap-3">
+                        {ranked.map(
+                          ({ volunteer, score, matchedSkills, reason }) => (
+                            <div
+                              key={volunteer.uid}
+                              className="material-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
+                            >
+                              <div className="flex min-w-0 items-start gap-3">
+                                <Avatar name={volunteer.displayName} />
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <p className="text-base font-medium text-ink">
+                                      {volunteer.displayName}
+                                    </p>
+                                    <MatchBadge score={score} />
+                                  </div>
+                                  <p className="mt-1 text-sm text-muted">
+                                    {volunteer.location} ·{" "}
+                                    {volunteer.availability}
+                                  </p>
+                                  {reason && (
+                                    <p className="mt-2 max-w-xl text-sm text-muted">
+                                      {reason}
+                                    </p>
+                                  )}
+                                  <div className="mt-3 flex flex-wrap gap-1.5">
+                                    {matchedSkills.map((s) => (
+                                      <SkillChip key={s} label={s} active />
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                              <Button
+                                size="sm"
+                                className="shrink-0 self-stretch sm:self-center"
+                                onClick={() => invite(volunteer, score)}
+                              >
+                                Invite
+                              </Button>
+                            </div>
+                          ),
+                        )}
+                      </div>
+                    )}
+                  </section>
                 </div>
               </div>
-            ))}
+            )}
           </div>
         )}
 
-        {tab === "accepted" && (
-          <div>
-            {accepted.length === 0 && (
-              <p className="py-20 text-center text-muted">
-                No accepted volunteers yet. Accept people from Incoming, or
-                wait for invite responses.
-              </p>
-            )}
-            {myRequests.map((r) => {
-              const forRequest = accepted.filter((a) => a.requestId === r.id);
-              if (forRequest.length === 0) return null;
-              return (
-                <div key={r.id} className="border-b border-border py-8">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-                    {r.category}
-                  </p>
-                  <h3 className="font-display mt-1 text-2xl text-ink">
-                    {r.title}
-                  </h3>
-                  <ul className="mt-4 space-y-3">
-                    {forRequest.map((a) => (
-                      <li
-                        key={a.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-positive-soft/40 px-4 py-3"
-                      >
-                        <div>
-                          <p className="font-semibold text-ink">
-                            {a.volunteerName}
-                          </p>
-                          {typeof a.score === "number" && (
-                            <p className="text-sm text-muted">
-                              {a.score}% match
-                            </p>
-                          )}
-                        </div>
-                        <span className="text-sm font-semibold text-positive">
-                          Accepted
+        {tab === "people" && (
+          <div className="mt-6 grid gap-3">
+            {accepted.length === 0 ? (
+              <EmptyState
+                title="No accepted volunteers yet"
+                description="Accept applicants from Overview, or invite people from Matches and wait for their response."
+                action={
+                  <Button variant="secondary" onClick={() => setTab("matches")}>
+                    <Sparkles className="size-4" />
+                    Find matches
+                  </Button>
+                }
+              />
+            ) : (
+              myRequests.map((r) => {
+                const forRequest = accepted.filter(
+                  (a) => a.requestId === r.id,
+                );
+                if (forRequest.length === 0) return null;
+                return (
+                  <div key={r.id} className="material-card p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
+                          {r.category}
                         </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+                        <h3 className="mt-2 text-lg font-medium text-ink">
+                          {r.title}
+                        </h3>
+                        <p className="mt-1 text-sm text-muted">
+                          {forRequest.length} volunteer
+                          {forRequest.length === 1 ? "" : "s"} confirmed
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => goToMatches(r.id)}
+                      >
+                        Find more
+                      </Button>
+                    </div>
+                    <ul className="mt-4 space-y-2">
+                      {forRequest.map((a) => (
+                        <li
+                          key={a.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-positive-soft/40 px-3 py-3"
+                        >
+                          <div className="flex items-center gap-3">
+                            <Avatar name={a.volunteerName} size="sm" />
+                            <div>
+                              <p className="font-medium text-ink">
+                                {a.volunteerName}
+                              </p>
+                              {typeof a.score === "number" && (
+                                <p className="text-sm text-muted">
+                                  {a.score}% match
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <span className="text-sm font-medium text-positive">
+                            Accepted
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })
+            )}
           </div>
         )}
       </div>
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-md bg-ink px-4 py-2.5 text-sm text-white">
+        <div className="animate-fade-up fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-ink px-4 py-3 text-sm font-medium text-white">
           {toast}
         </div>
       )}

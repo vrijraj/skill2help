@@ -19,7 +19,6 @@ export function NeedCard({
   matchScore?: number;
   onApply?: () => void;
   actionLabel?: string;
-  /** When set, Apply is disabled and this status is shown instead */
   appliedLabel?: string;
   applying?: boolean;
   index?: number;
@@ -27,49 +26,47 @@ export function NeedCard({
   const alreadyApplied = Boolean(appliedLabel);
 
   return (
-    <article className="group grid gap-5 border-b border-border py-8 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <article className="material-card grid gap-4 p-5 transition hover:bg-[#fafbff] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-          <span className="font-semibold uppercase tracking-[0.14em] text-primary">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
             {request.category}
           </span>
-          <span className="text-border">·</span>
           <UrgencyPill level={request.urgencyLevel} />
           {typeof matchScore === "number" && (
-            <>
-              <span className="text-border">·</span>
-              <MatchBadge score={matchScore} />
-            </>
+            <MatchBadge score={matchScore} />
           )}
         </div>
 
-        <h3 className="font-display mt-2.5 text-[1.65rem] leading-[1.2] tracking-[-0.02em] text-ink transition group-hover:text-primary sm:text-[1.85rem]">
+        <h3 className="mt-3 text-base font-medium leading-snug text-ink sm:text-lg">
           {request.title}
         </h3>
 
-        <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted">
+        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">
           {request.description || request.rawText}
         </p>
 
-        <div className="mt-3.5 flex flex-wrap gap-1.5">
-          {request.requiredSkills.map((s) => (
-            <SkillChip key={s} label={s} />
-          ))}
-        </div>
+        {request.requiredSkills.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {request.requiredSkills.map((s) => (
+              <SkillChip key={s} label={s} />
+            ))}
+          </div>
+        )}
 
-        <p className="mt-4 text-sm text-muted">
-          <span className="font-medium text-foreground/75">
+        <p className="mt-3 text-sm text-muted">
+          <span className="font-medium text-foreground">
             {request.location}
           </span>
-          <span className="mx-2 text-border">·</span>
+          <span className="mx-1.5 text-border">·</span>
           {request.ngoName}
-          <span className="mx-2 text-border">·</span>
+          <span className="mx-1.5 text-border">·</span>
           {timeAgo(request.createdAt)}
         </p>
       </div>
 
       {alreadyApplied ? (
-        <span className="inline-flex w-full shrink-0 items-center justify-center rounded-md bg-positive-soft px-4 py-2.5 text-sm font-semibold text-positive sm:w-auto">
+        <span className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-full bg-positive-soft px-4 text-sm font-medium text-positive sm:w-auto">
           {appliedLabel}
         </span>
       ) : onApply ? (

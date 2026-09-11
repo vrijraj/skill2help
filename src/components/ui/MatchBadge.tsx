@@ -10,12 +10,12 @@ export function MatchBadge({
   return (
     <span
       className={cn(
-        "text-sm font-semibold tabular-nums",
+        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums",
         score >= 70
-          ? "text-positive"
+          ? "bg-positive-soft text-positive"
           : score >= 40
-            ? "text-warning"
-            : "text-negative",
+            ? "bg-warning-soft text-[#b06000]"
+            : "bg-negative-soft text-negative",
         className,
       )}
     >

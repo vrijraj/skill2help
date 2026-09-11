@@ -78,22 +78,20 @@ export default function NgoPortalPage() {
 
   return (
     <AppShell>
-      <div className="page-wrap py-12 sm:py-16">
+      <div className="page-wrap py-10 sm:py-12">
         <PageHeader
           title="Describe your need"
           description="Write freely — Gemini turns it into structured skills, urgency, and location."
         />
 
-        <div className="mt-10 grid gap-12 lg:grid-cols-2">
-          <div>
-            <label className="text-sm font-semibold text-ink">
-              Your request
-            </label>
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <div className="material-card p-6">
+            <label className="text-sm font-medium text-ink">Your request</label>
             <textarea
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
               rows={11}
-              className="input-field mt-2 min-h-[260px] resize-y leading-relaxed"
+              className="input-field mt-3 min-h-[260px] resize-y leading-relaxed"
             />
             <div className="mt-4 flex flex-wrap gap-2">
               <Button onClick={parse} disabled={busy || !rawText.trim()}>
@@ -114,28 +112,28 @@ export default function NgoPortalPage() {
               </Button>
             </div>
             {message && (
-              <p className="mt-3 text-sm font-medium text-positive">{message}</p>
+              <p className="mt-4 rounded-lg bg-positive-soft px-3 py-2.5 text-sm font-medium text-positive">
+                {message}
+              </p>
             )}
           </div>
 
-          <div>
-            <p className="text-sm font-semibold text-ink">Structured preview</p>
+          <div className="material-card p-6">
+            <p className="text-sm font-medium text-ink">Structured preview</p>
             {!parsed ? (
-              <div className="mt-2 flex min-h-[280px] items-center justify-center border border-dashed border-border bg-surface-2/40 px-6 text-center text-sm text-muted">
+              <div className="mt-3 flex min-h-[280px] items-center justify-center rounded-lg border border-dashed border-border bg-surface-2 px-6 text-center text-sm text-muted">
                 Run parse to preview structured fields
               </div>
             ) : (
-              <div className="mt-2 space-y-6 border border-border bg-surface p-6">
+              <div className="mt-3 space-y-5">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-                    Title
-                  </p>
-                  <p className="font-display mt-1.5 text-2xl text-ink">
+                  <p className="text-xs font-medium text-muted">Title</p>
+                  <p className="mt-1 text-xl font-medium text-ink">
                     {parsed.title}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <span className="font-semibold text-primary">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+                  <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
                     {parsed.category}
                   </span>
                   <UrgencyPill level={parsed.urgencyLevel} />
@@ -145,9 +143,7 @@ export default function NgoPortalPage() {
                   </span>
                 </div>
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-                    Skills
-                  </p>
+                  <p className="mb-2 text-xs font-medium text-muted">Skills</p>
                   <div className="flex flex-wrap gap-1.5">
                     {parsed.requiredSkills.map((s) => (
                       <SkillChip key={s} label={s} active />

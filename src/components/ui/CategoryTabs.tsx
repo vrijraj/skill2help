@@ -13,7 +13,7 @@ export function CategoryTabs({
 }) {
   return (
     <div
-      className="-mx-1 flex gap-0 overflow-x-auto px-1 pb-px scrollbar-thin"
+      className="flex gap-2 overflow-x-auto pb-1"
       style={{ scrollbarWidth: "none" }}
     >
       {tabs.map((tab) => (
@@ -22,10 +22,10 @@ export function CategoryTabs({
           type="button"
           onClick={() => onChange(tab)}
           className={cn(
-            "shrink-0 border-b-2 px-3.5 py-2.5 text-sm font-medium transition",
+            "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition",
             active === tab
-              ? "border-primary text-primary"
-              : "border-transparent text-muted hover:text-foreground",
+              ? "bg-primary-soft text-primary"
+              : "bg-surface text-muted border border-border hover:bg-surface-2 hover:text-ink",
           )}
         >
           {tab}

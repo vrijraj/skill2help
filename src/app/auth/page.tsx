@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import Image from "next/image";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { SiteNav } from "@/components/layout/SiteNav";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth-context";
@@ -11,8 +11,15 @@ import type { UserRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function AuthPage() {
-  const { signInEmail, signUpEmail, signInGoogle, demoSignIn, isDemo } =
-    useAuth();
+  const {
+    profile,
+    loading: authLoading,
+    signInEmail,
+    signUpEmail,
+    signInGoogle,
+    demoSignIn,
+    isDemo,
+  } = useAuth();
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [role, setRole] = useState<UserRole>("volunteer");
@@ -23,10 +30,15 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   function redirectFor(roleValue: UserRole, onboarded?: boolean) {
-    if (roleValue === "ngo") router.push("/ngo/dashboard");
-    else if (!onboarded) router.push("/volunteer/onboarding");
-    else router.push("/volunteer/dashboard");
+    if (roleValue === "ngo") router.replace("/ngo/dashboard");
+    else if (!onboarded) router.replace("/volunteer/onboarding");
+    else router.replace("/volunteer/dashboard");
   }
+
+  useEffect(() => {
+    if (authLoading || !profile) return;
+    redirectFor(profile.role, profile.onboarded ?? profile.role === "ngo");
+  }, [authLoading, profile, router]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -52,40 +64,29 @@ export default function AuthPage() {
     }
   }
 
+  if (authLoading || profile) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-muted">
+        <Loader2 className="size-5 animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <SiteNav />
-      <div className="grid min-h-[calc(100vh-4.25rem)] lg:grid-cols-2">
-        <div className="relative hidden lg:block">
-          <Image
-            src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=1600&q=80"
-            alt="People volunteering outdoors together"
-            fill
-            className="object-cover"
-            priority
-            sizes="50vw"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/25 to-ink/10" />
-          <div className="absolute inset-x-0 bottom-0 p-12 text-white">
-            <p className="font-display text-5xl font-medium tracking-tight">
-              Skill2Help
-            </p>
-            <p className="mt-3 max-w-sm text-base leading-relaxed text-white/80">
-              Match community needs to real skills.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center px-5 py-14 sm:px-10">
-          <div className="animate-fade-up w-full max-w-[400px]">
-            <h1 className="font-display text-4xl font-medium tracking-tight text-ink">
-              {mode === "signin" ? "Welcome back" : "Join us"}
+      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
+        <div className="animate-fade-up w-full max-w-[450px]">
+          <div className="mb-8 text-center">
+            <div className="mx-auto gm-logo-mark !size-12 !text-sm">S2</div>
+            <h1 className="mt-5 text-2xl font-normal text-ink">
+              {mode === "signin" ? "Sign in" : "Create your account"}
             </h1>
-            <p className="mt-2 text-[15px] text-muted">
-              Continue as a volunteer or NGO representative.
-            </p>
+            <p className="mt-2 text-sm text-muted">to continue to Skill2Help</p>
+          </div>
 
-            <div className="mt-8 grid grid-cols-2 gap-2 rounded-lg bg-surface-2 p-1">
+          <div className="material-card !rounded-[28px] p-8">
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1">
               {(
                 [
                   ["volunteer", "Volunteer"],
@@ -97,9 +98,9 @@ export default function AuthPage() {
                   type="button"
                   onClick={() => setRole(value)}
                   className={cn(
-                    "rounded-md px-3 py-2.5 text-sm font-semibold transition",
+                    "rounded-full px-3 py-2.5 text-sm font-medium transition",
                     role === value
-                      ? "bg-surface text-ink shadow-sm"
+                      ? "bg-surface text-primary border border-border"
                       : "text-muted",
                   )}
                 >
@@ -108,7 +109,7 @@ export default function AuthPage() {
               ))}
             </div>
 
-            <form onSubmit={onSubmit} className="mt-6 space-y-3">
+            <form onSubmit={onSubmit} className="mt-6 space-y-4">
               {mode === "signup" && (
                 <input
                   required
@@ -139,7 +140,7 @@ export default function AuthPage() {
               />
 
               {error && (
-                <p className="rounded-md bg-negative-soft px-3 py-2.5 text-sm text-negative">
+                <p className="rounded-lg bg-negative-soft px-3 py-2.5 text-sm text-negative">
                   {error}
                 </p>
               )}
@@ -148,7 +149,7 @@ export default function AuthPage() {
                 {loading
                   ? "Please wait…"
                   : mode === "signin"
-                    ? "Sign in"
+                    ? "Next"
                     : "Create account"}
               </Button>
             </form>
@@ -162,7 +163,7 @@ export default function AuthPage() {
             <div className="space-y-2">
               <Button
                 type="button"
-                variant="secondary"
+                variant="ghost"
                 className="w-full"
                 onClick={async () => {
                   setLoading(true);
@@ -184,7 +185,7 @@ export default function AuthPage() {
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="secondary"
                 className="w-full"
                 onClick={() => {
                   demoSignIn(role);
@@ -194,26 +195,26 @@ export default function AuthPage() {
                 {isDemo ? "Try demo workspace" : "Open demo profile"}
               </Button>
             </div>
-
-            <p className="mt-8 text-center text-sm text-muted">
-              {mode === "signin" ? "New here?" : "Already have an account?"}{" "}
-              <button
-                type="button"
-                className="font-semibold text-primary"
-                onClick={() =>
-                  setMode((m) => (m === "signin" ? "signup" : "signin"))
-                }
-              >
-                {mode === "signin" ? "Create an account" : "Sign in"}
-              </button>
-            </p>
-
-            <p className="mt-4 text-center text-xs text-muted">
-              <Link href="/" className="hover:text-foreground">
-                ← Back home
-              </Link>
-            </p>
           </div>
+
+          <p className="mt-8 text-center text-sm text-muted">
+            {mode === "signin" ? "New here?" : "Already have an account?"}{" "}
+            <button
+              type="button"
+              className="font-medium text-primary"
+              onClick={() =>
+                setMode((m) => (m === "signin" ? "signup" : "signin"))
+              }
+            >
+              {mode === "signin" ? "Create account" : "Sign in"}
+            </button>
+          </p>
+
+          <p className="mt-3 text-center text-xs text-muted">
+            <Link href="/" className="hover:text-primary">
+              ← Back home
+            </Link>
+          </p>
         </div>
       </div>
     </div>

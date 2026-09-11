@@ -10,13 +10,13 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-8">
-      <div className="max-w-xl">
-        <h1 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="max-w-2xl">
+        <h1 className="text-[28px] font-normal leading-tight tracking-tight text-ink sm:text-[32px]">
           {title}
         </h1>
         {description && (
-          <p className="mt-2 text-[15px] leading-relaxed text-muted">
+          <p className="mt-2 text-sm leading-relaxed text-muted sm:text-[15px]">
             {description}
           </p>
         )}

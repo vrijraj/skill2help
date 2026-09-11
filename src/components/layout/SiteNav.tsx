@@ -2,33 +2,55 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Sparkles,
+  UserRound,
+  Wand2,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
-export function SiteNav({
-  overlay = false,
-}: {
-  overlay?: boolean;
-}) {
+export function SiteNav({ overlay: _overlay = false }: { overlay?: boolean }) {
   const { profile, logout, isDemo, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    if (!overlay) return;
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [overlay]);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setOpen(false);
+    setAccountOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+
+    function onPointerDown(e: MouseEvent) {
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(e.target as Node)
+      ) {
+        setAccountOpen(false);
+      }
+    }
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setAccountOpen(false);
+    }
+
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [accountOpen]);
 
   const links =
     profile?.role === "ngo"
@@ -46,87 +68,140 @@ export function SiteNav({
             { href: "/auth", label: "Get started" },
           ];
 
-  const overHero = overlay && !scrolled;
-  const light = overHero;
+  const accountLinks =
+    profile?.role === "ngo"
+      ? [
+          {
+            href: "/ngo/dashboard",
+            label: "Dashboard",
+            icon: LayoutDashboard,
+          },
+          { href: "/ngo/portal", label: "Post a need", icon: Wand2 },
+        ]
+      : profile?.role === "volunteer"
+        ? [
+            {
+              href: "/volunteer/dashboard",
+              label: "Matches",
+              icon: Sparkles,
+            },
+            {
+              href: "/volunteer/onboarding",
+              label: "Edit profile",
+              icon: UserRound,
+            },
+          ]
+        : [];
+
+  async function handleLogout() {
+    setAccountOpen(false);
+    await logout();
+    router.push("/");
+  }
 
   return (
-    <header
-      className={cn(
-        "z-50 transition-[background,border-color,backdrop-filter] duration-300",
-        overlay ? "fixed inset-x-0 top-0" : "sticky top-0",
-        overHero
-          ? "border-b border-transparent bg-transparent"
-          : "border-b border-border/90 bg-background/90 backdrop-blur-lg",
-      )}
-    >
-      <div className="page-wrap flex h-[4.25rem] items-center justify-between gap-4">
-        <Link
-          href="/"
-          className={cn(
-            "font-display text-[1.75rem] leading-none tracking-tight transition",
-            light ? "text-white" : "text-ink",
-          )}
-        >
-          Skill2Help
-        </Link>
+    <header className="sticky top-0 z-50 border-b border-border bg-surface">
+      <div className="page-wrap flex h-16 items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-6">
+          <Link href="/" className="gm-logo shrink-0">
+            <span className="gm-logo-mark">S2</span>
+            <span className="product-name">
+              Skill<span className="text-primary">2</span>Help
+            </span>
+          </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                "text-sm font-medium transition",
-                light
-                  ? "text-white/75 hover:text-white"
-                  : pathname === link.href
-                    ? "text-primary"
-                    : "text-muted hover:text-ink",
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+          <nav className="hidden items-center gap-1 md:flex">
+            {links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  "rounded-full px-4 py-2 text-sm font-medium transition",
+                  pathname === link.href
+                    ? "bg-primary-soft text-primary"
+                    : "text-muted hover:bg-surface-2 hover:text-ink",
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           {isDemo && !loading && (
-            <span
-              className={cn(
-                "hidden text-[11px] font-medium tracking-wide sm:inline",
-                light ? "text-white/55" : "text-muted",
-              )}
-            >
+            <span className="mr-1 hidden rounded-full bg-warning-soft px-2.5 py-1 text-[11px] font-medium text-[#b06000] sm:inline">
               Demo
             </span>
           )}
 
           {!loading &&
             (profile ? (
-              <button
-                type="button"
-                onClick={async () => {
-                  await logout();
-                  router.push("/");
-                }}
-                className={cn(
-                  "hidden rounded-md px-3.5 py-2 text-sm font-semibold transition sm:inline-flex",
-                  light
-                    ? "bg-white/15 text-white hover:bg-white/25"
-                    : "border border-border bg-surface text-foreground hover:bg-surface-2",
+              <div className="relative ml-1" ref={accountRef}>
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={accountOpen}
+                  aria-label="Account menu"
+                  onClick={() => setAccountOpen((v) => !v)}
+                  className={cn(
+                    "flex size-9 items-center justify-center rounded-full bg-primary text-sm font-medium text-white transition",
+                    accountOpen && "ring-2 ring-primary/35 ring-offset-2",
+                  )}
+                >
+                  {profile.displayName.slice(0, 1).toUpperCase()}
+                </button>
+
+                {accountOpen && (
+                  <div
+                    role="menu"
+                    className="animate-fade-up absolute right-0 z-50 mt-2 w-[300px] overflow-hidden rounded-[28px] border border-border bg-surface"
+                  >
+                    <div className="px-4 pb-3 pt-5 text-center">
+                      <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary text-xl font-medium text-white">
+                        {profile.displayName.slice(0, 1).toUpperCase()}
+                      </div>
+                      <p className="mt-3 text-base font-medium text-ink">
+                        Hi, {profile.displayName.split(" ")[0]}!
+                      </p>
+                      <p className="mt-0.5 truncate text-sm capitalize text-muted">
+                        {profile.email || profile.role}
+                      </p>
+                    </div>
+
+                    <div className="mx-3 mb-3 overflow-hidden rounded-2xl border border-border">
+                      {accountLinks.map((link) => {
+                        const Icon = link.icon;
+                        return (
+                          <Link
+                            key={link.href}
+                            href={link.href}
+                            role="menuitem"
+                            onClick={() => setAccountOpen(false)}
+                            className="flex items-center gap-3 border-b border-border px-4 py-3 text-sm text-ink last:border-b-0 hover:bg-surface-2"
+                          >
+                            <Icon className="size-4 text-muted" />
+                            {link.label}
+                          </Link>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-ink hover:bg-surface-2"
+                      >
+                        <LogOut className="size-4 text-muted" />
+                        Sign out
+                      </button>
+                    </div>
+                  </div>
                 )}
-              >
-                Sign out
-              </button>
+              </div>
             ) : (
               <Link
                 href="/auth"
-                className={cn(
-                  "hidden rounded-md px-3.5 py-2 text-sm font-semibold transition sm:inline-flex",
-                  light
-                    ? "bg-white text-ink hover:bg-white/90"
-                    : "bg-primary text-white hover:bg-primary-hover",
-                )}
+                className="ml-1 inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-medium text-white hover:bg-primary-hover"
               >
                 Sign in
               </Link>
@@ -134,10 +209,7 @@ export function SiteNav({
 
           <button
             type="button"
-            className={cn(
-              "inline-flex rounded-md p-2 md:hidden",
-              light ? "text-white" : "text-ink",
-            )}
+            className="inline-flex rounded-full p-2 text-muted hover:bg-surface-2 md:hidden"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((v) => !v)}
           >
@@ -147,35 +219,25 @@ export function SiteNav({
       </div>
 
       {open && (
-        <div className="border-t border-border bg-background px-5 py-4 md:hidden">
-          <div className="mx-auto flex max-w-[1120px] flex-col gap-1">
+        <div className="border-t border-border bg-surface px-4 py-3 md:hidden">
+          <div className="page-wrap flex flex-col gap-1">
             {links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="rounded-md px-3 py-3 text-sm font-medium text-ink hover:bg-surface-2"
+                className="rounded-full px-4 py-3 text-sm font-medium text-ink hover:bg-surface-2"
               >
                 {link.label}
               </Link>
             ))}
-            {profile ? (
+            {profile && (
               <button
                 type="button"
-                className="rounded-md px-3 py-3 text-left text-sm font-medium text-ink hover:bg-surface-2"
-                onClick={async () => {
-                  await logout();
-                  router.push("/");
-                }}
+                onClick={handleLogout}
+                className="rounded-full px-4 py-3 text-left text-sm font-medium text-ink hover:bg-surface-2"
               >
                 Sign out
               </button>
-            ) : (
-              <Link
-                href="/auth"
-                className="rounded-md bg-primary px-3 py-3 text-center text-sm font-semibold text-white"
-              >
-                Sign in
-              </Link>
             )}
           </div>
         </div>

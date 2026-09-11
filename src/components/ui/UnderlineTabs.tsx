@@ -19,10 +19,10 @@ export function UnderlineTabs<T extends string>({
           type="button"
           onClick={() => onChange(tab.id)}
           className={cn(
-            "border-b-2 px-4 py-3 text-sm font-semibold transition",
+            "border-b-2 px-4 py-3 text-sm font-medium transition",
             active === tab.id
               ? "border-primary text-primary"
-              : "border-transparent text-muted hover:text-foreground",
+              : "border-transparent text-muted hover:bg-surface-2 hover:text-ink",
           )}
         >
           {tab.label}
